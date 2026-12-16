@@ -3,8 +3,10 @@ import { useEffect, useState } from "react";
 import { Lab, names } from "./lab";
 import { stations } from "./questions";
 import "./style.css";
+import { Messages } from "./Messages";
 
 type Progress = {
+  mailRole: "admin" | "student" | null;
   rooms: number[][];
   level: number;
   ready: boolean;
@@ -44,6 +46,7 @@ function Sheet() {
   );
 }
 function App() {
+  const [mailOpen, toggleMail] = useState(false);
   const [p, setP] = useState<Progress>();
   const [error, setError] = useState("");
   const [view, setView] = useState<
@@ -107,7 +110,7 @@ function App() {
   }, []);
   useEffect(() => {
     function handle(e: KeyboardEvent) {
-      if (busy || e.repeat || !p || error) return;
+      if (mailOpen || busy || e.repeat || !p || error) return;
       if (e.code === "Escape" && modal && view !== "won") {
         setView("game");
         return;
@@ -126,7 +129,7 @@ function App() {
     }
     window.addEventListener("keydown", handle);
     return () => window.removeEventListener("keydown", handle);
-  }, [busy, p, view, nearby, error, room, gate, unsealed]);
+  }, [busy, p, view, nearby, error, room, gate, unsealed, mailOpen]);
   async function send(e: React.FormEvent) {
     e.preventDefault();
     if (!value.trim()) return;
@@ -223,6 +226,14 @@ function App() {
         <span className="brand">
           <b>ϟ</b> Mission Énergie
         </span>
+        {p.mailRole && (
+          <Messages
+            role={p.mailRole}
+            nonce={p.nonce}
+            open={mailOpen}
+            toggle={toggleMail}
+          />
+        )}
         <span className="account">
           {p.name} · <a href={p.logout.replaceAll("&amp;", "&")}>Déconnexion</a>
         </span>
@@ -279,7 +290,7 @@ function App() {
             spawn={spawn}
             room={room}
             checked={checks}
-            blocked={modal}
+            blocked={modal || mailOpen}
             open={open}
             onNear={locate}
             onExit={() => void save(0, "")}
@@ -441,6 +452,15 @@ function App() {
                     >
                       {busy ? "Vérification…" : "Valider la réponse →"}
                     </button>
+                    {p.mailRole === "student" && (
+                      <button
+                        type="button"
+                        className="mail-help"
+                        onClick={() => toggleMail(true)}
+                      >
+                        Écrire à admin0
+                      </button>
+                    )}
                     <details>
                       <summary>Demander un indice</summary>
                       <p>{item.hint}</p>

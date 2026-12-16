@@ -6,12 +6,13 @@ link=/home/debian/wp0/mission-energie
 [[ ! -e "$link" || ( -L "$link" && "$(readlink "$link")" == "$base/current/www" ) ]]
 php energie/tests/rules.php
 php -l energie/server/index.php
+php -l energie/server/messages.php
 test -s dist-energie/index.html
 release="$base/releases/$(date -u +%Y%m%d%H%M%S)-$$"
 install -d -m 755 "$release/www/assets" "$release/server"
 install -m 644 dist-energie/assets/* "$release/www/assets/"
 install -m 644 dist-energie/index.html "$release/server/page.html"
-install -m 644 energie/server/rules.php "$release/server/"
+install -m 644 energie/server/messages.php energie/server/rules.php "$release/server/"
 install -m 644 energie/server/index.php "$release/www/"
 old=$(readlink "$base/current" || true)
 ln -s "$release" "$base/next-$$"

@@ -1,0 +1,221 @@
+.mail-trigger b,
+.mail-new {
+  background: #ffca53;
+  color: #153332;
+  border-radius: 20px;
+  padding: 2px 7px;
+  margin-left: 6px;
+  font-size: 12px;
+}
+.mail {
+  width: min(560px, 96vw);
+  height: min(675px, 92dvh);
+  max-width: 96vw;
+  max-height: 92dvh;
+  border: 0;
+  border-radius: 16px;
+  background: #fcfcf7;
+  color: #17383b;
+  padding: 0;
+  box-shadow: 0 20px 70px #001c2699;
+}
+.mail.teacher {
+  width: min(930px, 96vw);
+}
+.mail[open],
+.mail-directory,
+.mail-thread {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.mail::backdrop {
+  background: #082630b8;
+}
+.mail-title,
+.mail-thread form > div,
+.mail-peer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.mail-title {
+  padding: 14px 22px;
+  border-bottom: 1px solid #d5e0dc;
+}
+.mail-title h2 {
+  font-size: 24px;
+  margin: 2px 0;
+}
+.mail-title button {
+  font-size: 24px;
+  padding: 0 10px;
+}
+.mail-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  min-height: 0;
+  flex: 1;
+}
+.mail.teacher .mail-layout {
+  grid-template-columns: 32% 1fr;
+}
+.mail-directory {
+  padding: 12px;
+  border-right: 1px solid #d5e0dc;
+  gap: 8px;
+}
+.mail-directory > div,
+.mail-history {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.mail input,
+.mail textarea {
+  box-sizing: border-box;
+  font: inherit;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #aebeba;
+  border-radius: 8px;
+  background: white;
+  color: #163939;
+}
+.mail-directory button {
+  text-align: left;
+  display: block;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 10px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.mail-directory button:hover,
+.mail-directory button[aria-pressed="true"] {
+  background: #d7efe5;
+}
+.mail-directory button > span:last-child {
+  display: block;
+  color: #436563;
+  font-size: 12px;
+  font-weight: 400;
+}
+.mail-new {
+  float: right;
+}
+.mail-empty {
+  align-self: center;
+  text-align: center;
+  padding: 24px;
+}
+.mail-peer {
+  justify-content: flex-start;
+  padding: 12px 18px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.mail-peer button {
+  display: none;
+}
+.mail-history {
+  flex: 1;
+  padding: 16px;
+  background: #eaf1ec;
+}
+.mail-history article {
+  width: fit-content;
+  max-width: 88%;
+  padding: 9px 14px;
+  border-radius: 12px 12px 12px 2px;
+  background: white;
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+}
+.mail-history .mine {
+  margin-left: auto;
+  background: #134b47;
+  color: white;
+  border-radius: 12px 12px 2px 12px;
+}
+.mail-history article > div,
+.mail-thread form span {
+  font-size: 12px;
+  opacity: 0.82;
+}
+.mail-history article p {
+  margin: 4px 0;
+  white-space: pre-wrap;
+}
+.mail-thread form {
+  padding: 10px 18px 14px;
+  background: white;
+  font-size: 14px;
+}
+.mail-thread textarea {
+  display: block;
+  margin: 6px 0;
+  resize: vertical;
+  max-height: 24dvh;
+}
+.mail-thread .primary {
+  padding: 9px 18px;
+}
+.mail [role="alert"] {
+  color: #983e20;
+  padding: 4px 16px;
+  margin: 0;
+  font-size: 14px;
+}
+@media (max-width: 700px) {
+  header .account {
+    font-size: 0;
+  }
+  header .account a {
+    font-size: 11px;
+  }
+  .mail.teacher .mail-layout {
+    grid-template-columns: 1fr;
+  }
+  .mail-empty,
+  .mail-layout.selected .mail-directory {
+    display: none;
+  }
+  .mail-peer button {
+    display: block;
+    padding: 5px;
+  }
+  .mail-title {
+    padding: 10px 16px;
+  }
+  .mail-thread textarea {
+    max-height: 13dvh;
+  }
+}
+
+.mail-help {
+  margin: 6px 0 0 10px;
+  padding: 12px;
+}
+@media (max-width: 470px) {
+  header {
+    padding: 0 6px;
+    gap: 4px;
+  }
+  header .brand {
+    font-size: 12px;
+    gap: 4px;
+  }
+  header .brand b {
+    display: none;
+  }
+  header button {
+    font-size: 12px;
+  }
+  .mail-help {
+    margin-left: 0;
+  }
+}
