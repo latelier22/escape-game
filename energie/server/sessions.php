@@ -44,6 +44,13 @@ const COURSES=[
 'Quatre sondes à 50 mesures/s produisent chacune 16 bits par mesure. Débit brut ?|3 200 bit/s|800 bit/s|400 bit/s|6 400 bit/s|Nombre de sondes × fréquence × taille.']]
 ];
 function class_question(array $s,int $step):array{
+    if(isset($s['pack'])){
+        $row=$s['pack'][$step-1];
+        $answer=$row['answer'];
+        unset($row['answer'],$row['why']);
+        $row['title']='Niveau '.$step.'/5 · '.['Repérer','Comprendre','Appliquer','Analyser','Synthèse'][$step-1];
+        return [$row,$answer];
+    }
     [$question,$right,$b,$c,$d,$hint]=explode('|',COURSES[$s['theme']][$s['difficulty']][$step-1]);
     $choices=[$b,$c,$d];
     $i=hexdec(substr(hash_hmac('sha256',$s['id'].'-'.$step,wp_salt('nonce')),0,4))%4;
@@ -56,19 +63,26 @@ function world_api(string $method,string $action,string $file,?array $roster=nul
     $bad=static fn()=>wp_send_json(['error'=>'Vérifiez les paramètres du salon.'],400);
     if(!$role||!wp_verify_nonce($_SERVER['HTTP_X_WP_NONCE']??'',$action))$deny();
     if($method!=='POST')$bad();
-    $in=json_decode(file_get_contents('php://input',false,null,0,16385),true);
+    $in=isset($_FILES['file'])?['op'=>'extract']:json_decode(file_get_contents('php://input',false,null,0,$admin?300001:16385),true);
     $op=$in['op']??'';
     $db=new PDO('sqlite:'.$file,null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
     $db->exec("PRAGMA busy_timeout=3000;
+    CREATE TABLE IF NOT EXISTS packs(id INTEGER PRIMARY KEY,theme TEXT,level TEXT,body TEXT);
+    CREATE TABLE IF NOT EXISTS assignments(sid INTEGER PRIMARY KEY,pack INTEGER);
     CREATE TABLE IF NOT EXISTS rooms(id INTEGER PRIMARY KEY,class_id INTEGER,label TEXT,theme TEXT,difficulty TEXT,active INTEGER DEFAULT 1);
     CREATE TABLE IF NOT EXISTS members(sid INTEGER,uid INTEGER,PRIMARY KEY(sid,uid));
     CREATE TABLE IF NOT EXISTS progress(sid INTEGER,uid INTEGER,stage INTEGER,PRIMARY KEY(sid,uid));
     CREATE TABLE IF NOT EXISTS online(uid INTEGER PRIMARY KEY,sid INTEGER,scene INTEGER,x REAL,y REAL,z REAL,avatar INTEGER,nick TEXT,seen INTEGER);");
     $run=static function($sql,...$v)use($db){$q=$db->prepare($sql);$q->execute($v);return $q;};
+    if(in_array($op,['extract','generate','savePack','readPack'],true)){
+        if(!$admin)$deny();
+        require_once __DIR__.'/workshop.php';
+        workshop($in,$run);
+    }
     if($op==='list'){
         $rooms=$run("SELECT r.*,(SELECT COUNT(*) FROM online WHERE sid=r.id AND seen>?) AS online FROM rooms r WHERE active=1 ".($admin?'':'AND id IN (SELECT sid FROM members WHERE uid='.$uid.')').' ORDER BY id DESC',time()-10)->fetchAll();
         if($admin)foreach($rooms as &$room)$room['members']=$run('SELECT uid FROM members WHERE sid=?',$room['id'])->fetchAll(PDO::FETCH_COLUMN);
-        wp_send_json(['rooms'=>$rooms,'contacts'=>$admin?($roster??mail_contacts()):[],'avatar'=>(int)get_user_meta($uid,'_mission_avatar_v1',true),'courses'=>array_map('array_keys',COURSES)]);
+        wp_send_json(['rooms'=>$rooms,'packs'=>$admin?$db->query('SELECT id,theme,level FROM packs ORDER BY id DESC')->fetchAll():[],'contacts'=>$admin?($roster??mail_contacts()):[],'avatar'=>(int)get_user_meta($uid,'_mission_avatar_v1',true),'courses'=>array_map('array_keys',COURSES)]);
     }
     if($op==='avatar'){
         $a=$in['avatar']??null;if(!is_int($a)||$a<0||$a>5)$bad();
@@ -81,12 +95,20 @@ function world_api(string $method,string $action,string $file,?array $roster=nul
         $label=null;
         foreach($contacts as $person)if($person['classId']===($in['classId']??null)&&$person['classId'])$label=$person['group'];
         $ids=$in['members']??[];
-        if(!$label||!is_array($ids)||!$ids||!isset(COURSES[$in['theme']??''][$in['difficulty']??'']))$bad();
+        $packId=(int)($in['pack']??0);
+        if($op==='create'&&$packId){
+            $pack=$run('SELECT theme,level FROM packs WHERE id=?',$packId)->fetch();
+            if(!$pack)$bad();
+            $in['theme']=$pack['theme'];
+            $in['difficulty']=$pack['level'].' · Progressif';
+        }
+        if(!$label||!is_array($ids)||!$ids||($op==='create'&&!$packId&&!isset(COURSES[$in['theme']??''][$in['difficulty']??''])))$bad();
         foreach($ids as $n)if(!is_int($n)||!isset($contacts[$n]))$bad();
         $db->exec('BEGIN IMMEDIATE');
         if($op==='create'){
             $run('INSERT INTO rooms(class_id,label,theme,difficulty) VALUES(?,?,?,?)',$in['classId'],$label,$in['theme'],$in['difficulty']);
             $id=(int)$db->lastInsertId();
+            if($packId)$run('INSERT INTO assignments VALUES(?,?)',$id,$packId);
         }else{
             if(!$run('SELECT id FROM rooms WHERE id=? AND active=1',$id)->fetch()){$db->exec('ROLLBACK');$deny();}
             $run('DELETE FROM members WHERE sid=?',$id);
@@ -103,6 +125,10 @@ function world_api(string $method,string $action,string $file,?array $roster=nul
     $s=$run('SELECT * FROM rooms WHERE id=? AND active=1',$id)->fetch();
     if(!$s||(!$admin&&!$run('SELECT uid FROM members WHERE sid=? AND uid=?',$id,$uid)->fetch()))$deny();
     $stage=(int)$run('SELECT stage FROM progress WHERE sid=? AND uid=?',$id,$uid)->fetchColumn();
+    if($op==='join'||$op==='answer'){
+        $body=$run('SELECT body FROM packs JOIN assignments ON assignments.pack=packs.id WHERE sid=?',$id)->fetchColumn();
+        if($body)$s['pack']=json_decode($body,true);
+    }
     if($op==='join')wp_send_json(['stage'=>$stage,'slot'=>$uid%6,'questions'=>array_map(fn($n)=>class_question($s,$n)[0],range(1,5))]);
     if($op==='answer'){
         $n=$in['step']??null;

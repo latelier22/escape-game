@@ -9,6 +9,7 @@ export type Room = {
 };
 type Contact = { id: number; name: string; group: string; classId: number };
 export type Data = {
+  packs: { id: number; theme: string; level: string }[];
   rooms: Room[];
   contacts: Contact[];
   courses: Record<string, string[]>;
@@ -29,7 +30,9 @@ export async function salon(nonce: string, op: string, fields: object = {}) {
     body: JSON.stringify({ op, ...fields }),
     cache: "no-store",
   });
-  const d = await r.json();
+  const d = await r.json().catch(() => {
+    throw Error("Réponse indisponible. Réessayez avec un extrait plus court.");
+  });
   if (!r.ok) throw Error(d.error || "Connexion interrompue.");
   return d;
 }

@@ -60,3 +60,13 @@ if(preg_match('/^index-[a-zA-Z0-9_-]+\.(js|css)$/',$path)){
  header('Content-Type: '.(str_ends_with($path,'.js')?'application/javascript':'text/css'));
  readfile(__DIR__.'/../../../dist-energie/assets/'.$path);
 }else readfile(__DIR__.'/../../../dist-energie/index.html');
+
+function atelier_web_ai_course_text_query($prompt){
+ if(!str_contains($prompt,'fiche de géographie'))throw new Exception('Support manquant');
+ $questions=[];
+ foreach(['Italie','Espagne','Portugal','France','Belgique'] as $i=>$pays){
+ $questions[]=['question'=>"Quelle est la capitale de ce pays, $pays ?",'choices'=>[['Rome','Madrid','Lisbonne','Paris','Bruxelles'][$i],'Amiens','Lyon','Lille'],'answer'=>'A','hint'=>'Cherchez sur la carte.','why'=>'Voir la fiche.'];
+ }
+ return json_encode(compact('questions'));
+}
+function atelier_web_ai_extract_course_json($text){return $text;}

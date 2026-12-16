@@ -90,3 +90,15 @@ header .lv-launch {
 .lv-sessions select,.lv-sessions input{color:#103337;background:white;min-width:0}
 .levels [aria-pressed=true]{background:white;color:#103337}
 .levels article button{margin:3px}
+.workshop{background:#123d42;border:1px solid #578785;border-radius:16px;padding:20px;margin-top:24px}
+.workshop fieldset{border:0;padding:0;min-width:0;margin:0}
+.workshop label{display:grid;gap:6px;margin:12px 0;font-weight:600}
+.workshop input:not([type=radio]),.workshop textarea,.workshop select{font:inherit;font-weight:400;background:#f4faf8;color:#123238;border:0;border-radius:7px;padding:10px;width:100%;min-width:0;box-sizing:border-box}
+.workshop .accent{background:#ffd082;color:#103337;padding:12px}
+.workshop details{margin:12px 0;background:#092d32;padding:12px;border-radius:10px}
+.workshop summary{cursor:pointer;font-weight:bold}
+.workshop p{color:#d1ede9;font-size:14px}
+.workshop [role=alert]{color:#ffca9b;font-size:16px}
+.work-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px}
+.work-answer{display:flex;align-items:center;gap:12px}
+.work-answer label{display:flex;width:48px}

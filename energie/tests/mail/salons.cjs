@@ -43,13 +43,30 @@ const url = "http://127.0.0.1:19832/mission-energie/";
   try {
     const admin = await b.newPage({ extraHTTPHeaders: { "X-Fake": "1" } });
     await admin.goto(url + "#salons");
-    await admin.locator("select").first().selectOption("10");
-    await admin.getByText("Ouvrir le salon").click();
+    admin.setDefaultTimeout(9000);
+    await admin.getByLabel("Thème libre").fill("Géographie");
+    await admin.getByLabel("Public et niveau").fill("Sixième");
+    await admin.locator("input[type=file]").setInputFiles({name:"fiches.txt",mimeType:"text/plain",buffer:Buffer.from("fiche de géographie")});
+    await admin.getByText(/Générer 5/).click();
+    await admin.getByText("Relire et corriger").waitFor();
+    await admin.locator("details textarea").first().fill("Capitale italienne ?");
+    await admin.getByText("Valider et préparer la séance").click();
+    await admin.getByText("Utiliser cette série").waitFor();
+    await admin.locator(".lv-sessions select").first().selectOption("10");
+    await admin.getByText("Ouvrir la séance").click();
     await admin.getByText("#3 · STI2D").waitFor({ timeout: 8000 });
+    const custom=await call(2,"join",{id:3})
+    assert.equal(custom.questions[0].question,"Capitale italienne ?")
+    assert.equal(custom.questions[0].answer,undefined)
+    assert.equal(custom.questions[0].why,undefined)
+    await call(2,"readPack",{pack:1},403)
+    await call(2,"answer",{id:3,step:0,answer:"lamp"})
+    await call(2,"answer",{id:3,step:1,answer:"C"},422)
+    for(let i=1;i<=5;i++)await call(2,"answer",{id:3,step:i,answer:"A"})
     await admin.getByText("Inscriptions").first().click();
     await admin.locator("input[type=checkbox]").first().uncheck();
     await admin.getByText("Enregistrer", { exact: true }).click();
-    await admin.getByText("Créer un salon").waitFor();
+    await admin.getByText("Préparer la séance").waitFor();
     admin.once("dialog", (d) => d.accept());
     await admin.getByText("Terminer").first().click();
     await admin.getByText("#3 · STI2D").waitFor({ state: "detached" });

@@ -1,3 +1,4 @@
+import { Workshop } from "./Workshop";
 import { useState, useEffect } from "react";
 import { Blackout } from "./Blackout";
 import "./levelmap.css";
@@ -15,8 +16,9 @@ export function Sessions({
     [room, join] = useState<Room>(),
     [error, fail] = useState(""),
     [busy, wait] = useState(false);
+  const [pack, selectPack] = useState(0);
   const [group, select] = useState(0),
-    [theme, choose] = useState("Énergie"),
+    [theme, choose] = useState(""),
     [difficulty, level] = useState("Découverte"),
     [ids, mark] = useState<number[]>([]),
     [edit, change] = useState(0),
@@ -64,7 +66,23 @@ export function Sessions({
           <small>BLACKOUT · MULTIJOUEUR</small>
           <button onClick={close}>Retour à l’accueil</button>
         </div>
-        <h1>Salons de classe</h1>
+        <h1>Séances de classe</h1>
+        {admin && data && (
+          <Workshop
+            nonce={nonce}
+            packs={data.packs ?? []}
+            select={async (id) => {
+              await refresh();
+              selectPack(id);
+              change(0);
+              requestAnimationFrame(() =>
+                document
+                  .querySelector(".lv-sessions")
+                  ?.scrollIntoView({ behavior: "smooth" }),
+              );
+            }}
+          />
+        )}
         <p>
           Retrouvez les joueurs de votre chapitre. Vos réponses et vos objectifs
           sont personnels et sauvegardés par salon.
@@ -91,7 +109,7 @@ export function Sessions({
                   </button>
                 ),
               )}
-              <h2>Salons ouverts</h2>
+              <h2>Séances ouvertes</h2>
               <button disabled={busy} onClick={() => refresh()}>
                 Actualiser
               </button>
@@ -144,7 +162,9 @@ export function Sessions({
             </section>
             {admin && (
               <section className="lv-sessions">
-                <h2>{edit ? "Inscriptions · #" + edit : "Créer un salon"}</h2>
+                <h2>
+                  {edit ? "Inscriptions · #" + edit : "Préparer la séance"}
+                </h2>
                 <label>
                   Classe
                   <select
@@ -169,30 +189,26 @@ export function Sessions({
                     ))}
                   </select>
                 </label>
-                <label>
-                  Thème
-                  <select
-                    disabled={!!edit}
-                    value={theme}
-                    onChange={(e) => choose(e.target.value)}
-                  >
-                    {Object.keys(data.courses).map((t) => (
-                      <option key={t}>{t}</option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Difficulté
-                  <select
-                    disabled={!!edit}
-                    value={difficulty}
-                    onChange={(e) => level(e.target.value)}
-                  >
-                    {data.courses[theme]?.map((t) => (
-                      <option key={t}>{t}</option>
-                    ))}
-                  </select>
-                </label>
+                {edit ? (
+                  <p>
+                    {theme} · {difficulty}
+                  </p>
+                ) : (
+                  <label>
+                    Parcours
+                    <select
+                      value={pack}
+                      onChange={(e) => selectPack(Number(e.target.value))}
+                    >
+                      <option value={0}>Choisir une série validée…</option>
+                      {data.packs?.map((p) => (
+                        <option value={p.id} key={p.id}>
+                          #{p.id} · {p.theme} · {p.level}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
                 {group > 0 && (
                   <>
                     <p>{ids.length} élèves sélectionnés</p>
@@ -246,18 +262,18 @@ export function Sessions({
                         ))}
                     </div>
                     <button
-                      disabled={busy || !ids.length}
+                      disabled={busy || !ids.length || (!edit && !pack)}
                       onClick={() =>
                         refresh(edit ? "edit" : "create", {
                           id: edit,
                           classId: group,
-                          theme,
-                          difficulty,
+                          pack,
+
                           members: ids,
                         })
                       }
                     >
-                      {edit ? "Enregistrer" : "Ouvrir le salon"}
+                      {edit ? "Enregistrer" : "Ouvrir la séance"}
                     </button>
                     <button
                       onClick={() => {

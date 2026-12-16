@@ -444,7 +444,9 @@ function App() {
                   setLobby(true);
                 }}
               >
-                Salons de classe · Multijoueur →
+                {p.mailRole === "admin"
+                  ? "Atelier IA et séances de classe →"
+                  : "Mes séances de classe →"}
               </button>
             )}
             <small>STI2D · PREMIÈRE & TERMINALE</small>
