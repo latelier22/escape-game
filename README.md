@@ -21,7 +21,7 @@ ZQSD, WASD ou flèches pour avancer ; maintenir le clic et déplacer la souris p
 
 Les objets et questions sont dans `public/mission.json`. Chaque objet définit un identifiant unique, une position `[x,y,z]`, un type visuel (`cabinet`, `computer`, `safe`), un titre, une question, un indice, des points et un objet récompense. La porte s’ouvre après résolution de tous les objets de la mission.
 
-Les réponses acceptées sont exclusivement dans `server/answers.php`, hors de `public` et du bundle Vite. Ajouter le même identifiant dans ce fichier. Les réponses sont comparées après suppression des espaces de début/fin et passage en minuscules. Le jeu charge uniquement public/mission.json. Les cinq énigmes HTML / CSS de public/mission-web.json sont préparées mais le sélecteur de salle reste à intégrer.
+Les réponses acceptées sont exclusivement dans `server/answers.php`, hors de `public` et du bundle Vite. Ajouter le même identifiant dans ce fichier. Les réponses sont comparées après suppression des espaces de début/fin et passage en minuscules. Choisir le laboratoire (3 énigmes) ou l’atelier HTML/CSS (5 énigmes) au démarrage. La touche I permet de changer de salle via l’inventaire. Les récompenses sont communes à la session, la sortie dépend des énigmes de la salle active. Les identifiants doivent être uniques entre les deux fichiers JSON.
 
 La progression est enregistrée dans `server/data/progress.sqlite` avec une session anonyme et un cookie HttpOnly/SameSite. Elle se retrouve lors d’un rechargement dans le même navigateur tant que la session PHP subsiste. Ce mécanisme ne remplace pas une connexion élève WP0 ; la reprise entre appareils et les résultats enseignants nécessitent cette intégration. Le score est présenté à partir des objets résolus, il n’est pas un bulletin de résultats sécurisé.
 
@@ -51,6 +51,6 @@ Hall et atelier STI2D, import de décors GLB, modèles animés remplaçables, co
 
 Références techniques : https://github.com/pmndrs/ecctrl et https://r3f.docs.pmnd.rs/getting-started/installation. Ecctrl est utilisé sous licence MIT ; les licences des dépendances restent applicables.
 
-## État des vérifications dans cet environnement
+## Vérifications avant publication
 
-La compilation TypeScript et la génération Vite passent avec les dépendances installées. La syntaxe PHP et les configurations JSON sont vérifiées. Les tests Playwright couvrent aussi le masquage initial des cachettes et le choix de salle ; leur exécution reste bloquée ici par l’interdiction d’ouvrir les ports locaux. Le rendu et le parcours des salles restent à vérifier dans le navigateur local.
+Avant publication, exécuter pnpm build et pnpm test, puis parcourir les deux salles sous Chromium avec WebGL actif. Vérifier la caméra, les collisions, les sorties et la restauration des récompenses après rechargement.
