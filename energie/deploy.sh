@@ -7,14 +7,19 @@ link=/home/debian/wp0/mission-energie
 php energie/tests/rules.php
 php -l energie/server/index.php
 php -l energie/server/messages.php
+php -l energie/server/challenges.php
+php energie/tests/challenges.php
 test -s dist-energie/index.html
 release="$base/releases/$(date -u +%Y%m%d%H%M%S)-$$"
 install -d -m 755 "$release/www/assets" "$release/server"
 install -m 644 dist-energie/assets/* "$release/www/assets/"
 install -m 644 dist-energie/index.html "$release/server/page.html"
-install -m 644 energie/server/messages.php energie/server/rules.php "$release/server/"
+install -d -o www-data -g www-data -m 700 "$base/shared"
+install -m 644 energie/server/challenges.php energie/server/messages.php energie/server/rules.php "$release/server/"
 install -m 644 energie/server/index.php "$release/www/"
 old=$(readlink "$base/current" || true)
+# Les onglets déjà ouverts peuvent encore demander les ressources de la version précédente.
+if [[ -n "$old" ]]; then cp -an "$old/www/assets/." "$release/www/assets/"; fi
 ln -s "$release" "$base/next-$$"
 mv -Tf "$base/next-$$" "$base/current"
 if [[ ! -L "$link" ]]; then ln -s "$base/current/www" "$link"; fi

@@ -16,15 +16,15 @@ function mail_contacts(): array {
     if (class_exists('SCE\Store')) {
         $roster = \SCE\Store::table('students');
         $groups = \SCE\Store::table('classes');
-        foreach ($wpdb->get_results("SELECT s.wp_user_id, c.label FROM {$roster} s JOIN {$groups} c ON c.id=s.class_id
+        foreach ($wpdb->get_results("SELECT s.wp_user_id, c.id, c.label FROM {$roster} s JOIN {$groups} c ON c.id=s.class_id
             WHERE s.active=1 AND s.roster_status='active' AND c.active=1") as $row) {
-            $classes[(int)$row->wp_user_id] = $row->label;
+            $classes[(int)$row->wp_user_id] = $row;
         }
     }
     $contacts = [];
     foreach (get_users(['role'=>'eleve','fields'=>['ID','display_name','user_login'],'orderby'=>'display_name']) as $student) {
         $id = (int)$student->ID;
-        $contacts[] = ['id'=>$id,'name'=>$student->display_name,'login'=>$student->user_login,'group'=>$classes[$id]??''];
+        $contacts[] = ['id'=>$id,'name'=>$student->display_name,'login'=>$student->user_login,'group'=>$classes[$id]->label??'','classId'=>(int)($classes[$id]->id??0)];
     }
     return $contacts;
 }
@@ -51,7 +51,9 @@ function mail_api(string $method, string $action): void {
     $seenKey = '_mission_energie_seen_'.$student;
 
     if ($method==='POST') {
-        if (!$student) wp_send_json(['error'=>'Sélectionnez un élève.'],400);
+        $all=isset($_GET['broadcast']);
+        if ($all && (!$is_admin || $student)) wp_send_json(['error'=>'Envoi collectif interdit.'],403);
+        if (!$student && !$all) wp_send_json(['error'=>'Sélectionnez un élève.'],400);
         $input = json_decode(file_get_contents('php://input',false,null,0,16385),true);
         if (!is_array($input)) wp_send_json(['error'=>'Requête invalide.'],400);
         if (isset($input['seen'])) {
@@ -63,6 +65,27 @@ function mail_api(string $method, string $action): void {
         }
         $body=is_string($input['body']??null)?trim(sanitize_textarea_field($input['body'])):'';
         if ($body==='' || mb_strlen($body)>2000) wp_send_json(['error'=>'Écrivez un message de 1 à 2 000 caractères.'],400);
+        if ($all) {
+            $contacts=mail_contacts();
+            if (!$contacts || ($input['confirm']??null)!==count($contacts))
+                wp_send_json(['error'=>'La liste a changé. Rouvrez la messagerie et confirmez les destinataires.'],409);
+            $batch=wp_generate_uuid4();
+            $now=current_time('mysql',true);
+            if ($wpdb->query('START TRANSACTION')===false)
+                wp_send_json(['error'=>'Envoi indisponible.'],503);
+            foreach ($contacts as $recipient) {
+                $saved=$wpdb->insert($table,[
+                    'batch_id'=>$batch,'class_id'=>$recipient['classId'],'sender'=>$admin,
+                    'target_student'=>$recipient['id'],'target_teacher'=>null,'body'=>$body,'created'=>$now,
+                ]);
+                if (!$saved) {
+                    $wpdb->query('ROLLBACK');
+                    wp_send_json(['error'=>'Envoi annulé. Aucun message transmis.'],503);
+                }
+            }
+            if ($wpdb->query('COMMIT')===false) wp_send_json(['error'=>'Envoi à vérifier dans les conversations.'],503);
+            wp_send_json(['ok'=>true,'sent'=>count($contacts)]);
+        }
         $class=atelier_web_student_class($student);
         $saved=$wpdb->insert($table,[
             'batch_id'=>wp_generate_uuid4(),'class_id'=>(int)($class->id??0),

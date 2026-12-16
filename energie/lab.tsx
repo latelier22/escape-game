@@ -444,6 +444,7 @@ function Vault({ open, ready }: { open: boolean; ready: boolean }) {
   );
 }
 export function Lab({
+  winner,
   ready,
   room,
   spawn,
@@ -456,6 +457,7 @@ export function Lab({
   ready: boolean;
   room: number;
   spawn: number;
+  winner: boolean;
   blocked: boolean;
   checked: boolean[];
   open: boolean;
@@ -630,9 +632,43 @@ export function Lab({
                   ))}
                 </>
               )}
+              {vault && winner && (
+                <group>
+                  <Box
+                    position={[-2.8, 0.53, 1.1]}
+                    size={[1.45, 1.06, 0.78]}
+                    color="#155654"
+                  />
+                  <Box
+                    position={[-2.8, 1.12, 1.1]}
+                    size={[1.55, 0.12, 0.87]}
+                    color="#ffc441"
+                  />
+                  <Box
+                    position={[-2.8, 1.65, 1]}
+                    size={[1.36, 0.97, 0.16]}
+                    color="#083642"
+                  />
+                  <Box
+                    position={[-2.8, 1.65, 1.1]}
+                    size={[1.18, 0.79, 0.05]}
+                    color="#64dfae"
+                    solid={false}
+                  />
+                  <Html center position={[-2.8, 2.55, 1.1]} distanceFactor={8}>
+                    <span className="tag ok">★ Défis des gagnants</span>
+                  </Html>
+                </group>
+              )}
               <Player
                 autoBalance={false}
-                items={vault ? [{ id: "gate", position: [0, 0, -7.7] }] : items}
+                items={
+                  vault
+                    ? winner
+                      ? [{ id: "challenges", position: [-2.8, 0, 1.1] }]
+                      : [{ id: "gate", position: [0, 0, -7.7] }]
+                    : items
+                }
                 blocked={blocked}
                 unlocked={open}
                 onNear={onNear}

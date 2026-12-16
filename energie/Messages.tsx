@@ -46,11 +46,13 @@ export function Messages({ role, nonce, open, toggle }: Props) {
   const [network, setNetwork] = useState("");
   const [revision, refresh] = useState(0);
   const contact = contacts?.find((c) => c.id === selected);
-  const inThread = !admin || !!contact;
+  const broadcast = admin && selected === -1;
+  const [delivered, setDelivered] = useState(0);
+  const inThread = broadcast || !admin || !!contact;
   const draft = drafts[selected] ?? "";
   const messages = threads[selected];
-  const peer = admin ? contact?.name : "admin0";
-  const recipient = admin ? "&student=" + selected : "";
+  const peer = broadcast ? "tous les élèves" : admin ? contact?.name : "admin0";
+  const recipient = broadcast ? "" : admin ? "&student=" + selected : "";
   const url = "?api=messages" + recipient;
   async function request(
     extra: string,
@@ -84,7 +86,7 @@ export function Messages({ role, nonce, open, toggle }: Props) {
       clearTimeout(timer);
       try {
         const params =
-          (open && inThread ? "&thread=1" : "") +
+          (open && inThread && !broadcast ? "&thread=1" : "") +
           (open && admin && !contacts ? "&contacts=1" : "");
         const data: Inbox = await request(params, undefined, signal);
         if (signal.aborted) return;
@@ -141,10 +143,25 @@ export function Messages({ role, nonce, open, toggle }: Props) {
   async function send(e: React.FormEvent) {
     e.preventDefault();
     if (!inThread || sending || !draft.trim()) return;
+    const size = contacts?.length ?? 0;
+    if (
+      broadcast &&
+      (!size ||
+        !window.confirm(
+          "Envoyer ce message aux " +
+            size +
+            " comptes élèves WP0, toutes classes confondues ? Chaque élève recevra une copie privée.",
+        ))
+    )
+      return;
     sendBusy(true);
     setFailure("");
     try {
-      await request("", { body: draft.trim() });
+      const result = await request(broadcast ? "&broadcast=1" : "", {
+        body: draft.trim(),
+        confirm: broadcast ? size : undefined,
+      });
+      if (broadcast) setDelivered(result.sent);
       setDrafts((prev) => ({ ...prev, [selected]: "" }));
       refresh((n) => n + 1);
     } catch (e) {
@@ -205,6 +222,19 @@ export function Messages({ role, nonce, open, toggle }: Props) {
         <div className={"mail-layout " + (inThread ? "selected" : "")}>
           {admin && (
             <div className="mail-directory">
+              <button
+                type="button"
+                className="broadcast"
+                disabled={!contacts?.length || sending}
+                aria-pressed={broadcast}
+                onClick={() => {
+                  select(-1);
+                  setFailure("");
+                  setDelivered(0);
+                }}
+              >
+                Tous les élèves ({contacts?.length ?? "…"})
+              </button>
               <input
                 type="search"
                 aria-label="Rechercher un élève"
@@ -269,7 +299,19 @@ export function Messages({ role, nonce, open, toggle }: Props) {
                 role="log"
                 aria-label="Conversation"
               >
-                {!messages ? (
+                {broadcast ? (
+                  <>
+                    <h3>Annonce à tous les élèves</h3>
+                    <p>
+                      Les {contacts?.length} comptes élèves WP0 recevront ce
+                      message, même sans classe associée. La recherche ne limite
+                      pas cet envoi. Les réponses restent privées.
+                    </p>
+                    {delivered > 0 && (
+                      <p role="status">Message envoyé à {delivered} élèves.</p>
+                    )}
+                  </>
+                ) : !messages ? (
                   <p>Chargement…</p>
                 ) : messages.length === 0 ? (
                   <p>Écrivez votre premier message à {peer}.</p>
@@ -313,6 +355,7 @@ export function Messages({ role, nonce, open, toggle }: Props) {
                   value={draft}
                   onChange={(e) => {
                     setDrafts({ ...drafts, [selected]: e.target.value });
+                    setDelivered(0);
                     setFailure("");
                   }}
                 />
@@ -323,7 +366,11 @@ export function Messages({ role, nonce, open, toggle }: Props) {
                     className="primary"
                     disabled={!draft.trim() || sending || !!network}
                   >
-                    {sending ? "Envoi…" : "Envoyer →"}
+                    {sending
+                      ? "Envoi…"
+                      : broadcast
+                        ? "Envoyer à tous"
+                        : "Envoyer →"}
                   </button>
                 </div>
               </form>

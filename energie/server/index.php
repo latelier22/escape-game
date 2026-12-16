@@ -31,6 +31,10 @@ $progress=static function()use($user,$prefix){
 };
 $method=$_SERVER['REQUEST_METHOD'];
 require dirname(__DIR__).'/server/messages.php';
+if ($_GET['api']==='challenges') {
+    require dirname(__DIR__).'/server/challenges.php';
+    quiz_api($method,$action,$progress()['finished'],'/var/www/mission-energie/shared/challenges.sqlite');
+}
 if ($_GET['api']==='messages') mail_api($method,$action);
 if($method==='GET')wp_send_json($progress()+['mailRole'=>mail_role(),'nonce'=>wp_create_nonce($action),'logout'=>wp_logout_url($home),'name'=>wp_get_current_user()->display_name]);
 if($method!=='POST')wp_send_json(['error'=>'Méthode refusée.'],405);

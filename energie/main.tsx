@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Lab, names } from "./lab";
 import { stations } from "./questions";
 import "./style.css";
+import { Challenges } from "./Challenges";
 import { Messages } from "./Messages";
 
 type Progress = {
@@ -46,6 +47,7 @@ function Sheet() {
   );
 }
 function App() {
+  const [challenges, showChallenges] = useState(false);
   const [mailOpen, toggleMail] = useState(false);
   const [p, setP] = useState<Progress>();
   const [error, setError] = useState("");
@@ -59,7 +61,8 @@ function App() {
   const [unsealed, unlock] = useState(false);
   const gate = vault && near === "gate";
   function interact() {
-    if (gate && p?.ready && !unsealed) unlock(true);
+    if (vault && p?.finished && p.mailRole) showChallenges(true);
+    else if (gate && p?.ready && !unsealed) unlock(true);
     else if (nearby >= 0) visit(nearby);
     else setView("book");
   }
@@ -110,7 +113,7 @@ function App() {
   }, []);
   useEffect(() => {
     function handle(e: KeyboardEvent) {
-      if (mailOpen || busy || e.repeat || !p || error) return;
+      if (challenges || mailOpen || busy || e.repeat || !p || error) return;
       if (e.code === "Escape" && modal && view !== "won") {
         setView("game");
         return;
@@ -124,12 +127,25 @@ function App() {
       )
         e.preventDefault();
       else return;
-      if (e.code === "KeyE" && (gate || nearby >= 0)) interact();
+      if (e.code === "KeyE" && (gate || nearby >= 0 || (vault && p.finished)))
+        interact();
       if (e.code === "KeyI") setView("book");
     }
     window.addEventListener("keydown", handle);
     return () => window.removeEventListener("keydown", handle);
-  }, [busy, p, view, nearby, error, room, gate, unsealed, mailOpen]);
+  }, [
+    busy,
+    p,
+    view,
+    nearby,
+    error,
+    room,
+    gate,
+    unsealed,
+    mailOpen,
+    challenges,
+    near,
+  ]);
   async function send(e: React.FormEvent) {
     e.preventDefault();
     if (!value.trim()) return;
@@ -195,13 +211,26 @@ function App() {
       (p.required - count === 1 ? "" : "s") +
       " avant ouverture";
   const remaining = 24 - p.solved.length;
-  const finalPrompt = open
-    ? "Traversez la dernière porte"
-    : gate
-      ? p.ready
-        ? "E · Ouvrir la porte secrète"
-        : "Porte verrouillée · Voir les réponses manquantes"
-      : "Cherchez la porte secrète · Indice dans le carnet (I)";
+  const winner = p.finished && !!p.mailRole;
+  const launch = winner ? (
+    <button
+      className="primary challenge-launch"
+      onClick={() => showChallenges(true)}
+    >
+      Défis des gagnants →
+    </button>
+  ) : null;
+  const finalPrompt = winner
+    ? near === "challenges"
+      ? "E · Défis des gagnants"
+      : "E · Jouer ou créer un défi"
+    : open
+      ? "Traversez la dernière porte"
+      : gate
+        ? p.ready
+          ? "E · Ouvrir la porte secrète"
+          : "Porte verrouillée · Voir les réponses manquantes"
+        : "Cherchez la porte secrète · Indice dans le carnet (I)";
   const menu = (
     <div className="list">
       {names.map((name, i) => (
@@ -222,10 +251,20 @@ function App() {
   );
   return (
     <main>
+      {challenges && ((winner && vault) || p.mailRole === "admin") && (
+        <Challenges
+          nonce={p.nonce}
+          admin={p.mailRole === "admin"}
+          close={() => showChallenges(false)}
+        />
+      )}
       <header>
         <span className="brand">
           <b>ϟ</b> Mission Énergie
         </span>
+        {p.mailRole === "admin" && view === "intro" && (
+          <button onClick={() => showChallenges(true)}>Gérer les défis</button>
+        )}
         {p.mailRole && (
           <Messages
             role={p.mailRole}
@@ -286,11 +325,12 @@ function App() {
       ) : (
         <div className="field">
           <Lab
+            winner={winner}
             ready={p.ready}
             spawn={spawn}
             room={room}
             checked={checks}
-            blocked={modal || mailOpen}
+            blocked={modal || mailOpen || challenges}
             open={open}
             onNear={locate}
             onExit={() => void save(0, "")}
@@ -298,6 +338,7 @@ function App() {
           <div className="hud">
             {vault ? (
               <>
+                {launch}
                 <small>ÉPREUVE FINALE · {p.solved.length}/24</small>
                 <h3>{names[room]}</h3>
                 <span>
@@ -308,7 +349,9 @@ function App() {
                       " à compléter"
                     : open
                       ? "Porte ouverte"
-                      : "Énergie complète"}
+                      : winner
+                        ? "Mission accomplie"
+                        : "Énergie complète"}
                 </span>
               </>
             ) : (
@@ -478,6 +521,7 @@ function App() {
                   Les 24 réponses sont validées. Votre réussite est enregistrée
                   sur WP0.
                 </p>
+                {launch}
                 {menu}
                 <a href="./">Bilan de la mission</a>
               </>

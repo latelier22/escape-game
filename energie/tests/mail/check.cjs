@@ -65,10 +65,33 @@ const url = "http://127.0.0.1:19832/mission-energie/";
       .filter({ hasText: "Benoît" })
       .click();
     await send(admin, "Nouveau fil pour Benoît");
+    assert.equal(
+      (await call(2, "&broadcast=1", { body: "test", confirm: 2 })).status(),
+      403,
+    );
+    assert.equal(
+      (await call(1, "&broadcast=1", { body: "test", confirm: 3 })).status(),
+      409,
+    );
+    await admin.locator(".broadcast").click();
+    await admin.locator("textarea").fill("Annonce fictive");
+    admin.once("dialog", (d) => d.dismiss());
+    await admin.getByText("Envoyer à tous", { exact: true }).click();
+    assert.equal(
+      (await (await call(3, "&thread=1")).json()).messages.length,
+      1,
+    );
+    admin.once("dialog", (d) => d.accept());
+    await admin.getByText("Envoyer à tous", { exact: true }).click();
+    await admin.getByText("Message envoyé à 2 élèves.").waitFor();
+    assert.equal(
+      (await (await call(3, "&thread=1")).json()).messages.at(-1).body,
+      "Annonce fictive",
+    );
     await admin.close();
     pupil = await open(2);
     await pupil.getByText("Regarde le formulaire.").waitFor();
-    assert.equal(await pupil.locator("article").count(), 2);
+    assert.equal(await pupil.locator("article").count(), 3);
     assert.equal(await pupil.locator(".mail-directory").count(), 0);
     await pupil.keyboard.press("Escape");
     await pupil.locator(".splash .primary").click();
@@ -98,6 +121,69 @@ const url = "http://127.0.0.1:19832/mission-energie/";
         .first()
         .getAttribute("aria-pressed"),
       "true",
+    );
+    await pupil.close();
+    const quizCall = (user, op, won = true) =>
+      api.post(url + "?api=challenges", {
+        headers: {
+          "X-Fake": String(user),
+          "X-WP-Nonce": "abc",
+          ...(won ? { "X-Win": "1" } : {}),
+        },
+        data: op,
+      });
+    assert.equal((await quizCall(2, { op: "list" }, false)).status(), 403);
+    const page = await b.newPage({
+      extraHTTPHeaders: { "X-Fake": "2", "X-Win": "1" },
+      viewport: { width: 980, height: 660 },
+      permissions: ["clipboard-read", "clipboard-write"],
+    });
+    page.setDefaultTimeout(15000);
+    await page.goto(url);
+    await page.locator(".splash .primary").click();
+    await page.locator(".hud .challenge-launch").click();
+    await page.getByText("+ Créer un défi").click();
+    await page.getByLabel("Thème du QCM").fill("Astronomie");
+    await page.getByText("Copier le prompt pour l’IA").click();
+    await page.getByText("✓ Consigne copiée").waitFor();
+    const prompt = await page.evaluate(() => navigator.clipboard.readText());
+    assert(prompt.includes("Astronomie"));
+    const file = page.locator("input[type=file]");
+    const upload = (buffer) =>
+      file.setInputFiles({
+        name: "defi.json",
+        mimeType: "application/json",
+        buffer: Buffer.from(buffer),
+      });
+    await upload("not json");
+    await page.getByText(/JSON illisible/).waitFor();
+    await upload(prompt.slice(prompt.indexOf("{")));
+    await page.getByText("Mars", { exact: false }).first().waitFor();
+    assert.equal(
+      (await (await quizCall(3, { op: "list" })).json()).items.length,
+      0,
+    );
+    await page.locator(".challenges .options button").nth(1).click();
+    await page.getByText("Voir le corrigé").click();
+    await page.getByText("Score · 1/1").waitFor();
+    page.once("dialog", (d) => d.accept());
+    await page.getByText("Publier mon défi").click();
+    await page.getByText(/Défi publié dans/).waitFor();
+    const entry = (await (await quizCall(3, { op: "list" })).json()).items[0];
+    assert(!entry.mine);
+    assert.equal(
+      (
+        await quizCall(3, { op: "submit", id: entry.id, answers: ["B"] })
+      ).status(),
+      200,
+    );
+    assert.equal(
+      (await quizCall(1, { op: "hide", id: entry.id }, false)).status(),
+      200,
+    );
+    await page.close();
+    console.log(
+      "PASS annonce à tous, refus, confirmation, victoire, consigne, JSON, brouillon, publication, autre joueur et retrait",
     );
     console.log(
       "PASS rôles, isolation, élève vers admin, réponse, nouveau fil admin, non lus, clavier et retour jeu",

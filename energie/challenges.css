@@ -1,0 +1,91 @@
+.challenges {
+  width: min(720px, 96vw);
+  max-width: 96vw;
+  max-height: 92dvh;
+  background: #f8faf5;
+  color: var(--ink);
+  border: 0;
+  border-radius: 20px;
+  padding: 0;
+  box-shadow: 0 12px 55px #001e2b77;
+}
+.challenges[open] {
+  display: flex;
+  flex-direction: column;
+}
+.challenges::backdrop {
+  background: #082630ba;
+}
+.ch-top,
+.ch-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.ch-top {
+  background: #103337;
+  color: white;
+  padding: 18px 24px;
+}
+.ch-top h2 {
+  margin: 4px 0 0;
+}
+.ch-top small {
+  color: #8ce3c6;
+}
+.ch-top button {
+  color: var(--ink);
+  font-size: 22px;
+  padding: 5px 13px;
+}
+.ch-body {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 22px;
+  overflow-wrap: anywhere;
+}
+.ch-row {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  margin: 12px 0;
+}
+.challenges input,
+.challenges textarea {
+  width: 100%;
+  font: inherit;
+  background: white;
+  color: var(--ink);
+  border: 1px solid #bdd0ca;
+  border-radius: 9px;
+  padding: 12px;
+}
+.ch-row input {
+  min-width: 145px;
+  flex: 1;
+}
+.challenges article {
+  border: 1px solid #c9dcd4;
+  background: white;
+  padding: 16px;
+  border-radius: 12px;
+  margin: 12px 0;
+}
+.challenges [role="alert"] {
+  color: #8a3319;
+  background: #fff0dd;
+  padding: 10px;
+}
+.challenges [role="status"] {
+  color: #13614c;
+  font-weight: bold;
+}
+.challenges h3 {
+  margin: 16px 0 10px;
+}
+.hud button.challenge-launch {
+  pointer-events: auto;
+  font-size: 15px;
+  display: block;
+  margin-top: 8px;
+}
