@@ -1,3 +1,4 @@
+import { Blackout } from "./Blackout";
 import { createRoot } from "react-dom/client";
 import { useEffect, useState } from "react";
 import { Lab, names } from "./lab";
@@ -47,6 +48,7 @@ function Sheet() {
   );
 }
 function App() {
+  const [night, setNight] = useState(false);
   const [challenges, showChallenges] = useState(false);
   const [mailOpen, toggleMail] = useState(false);
   const [p, setP] = useState<Progress>();
@@ -111,7 +113,17 @@ function App() {
         if (!data.rooms) throw Error();
         enter(Math.min(data.level, names.length - 1));
         setP(data);
-        if (window.location.hash === "#defis" && data.finished && data.mailRole) {
+        if (
+          window.location.hash === "#blackout" &&
+          (data.mailRole === "admin" ||
+            (data.finished && data.mailRole === "student"))
+        )
+          setNight(true);
+        if (
+          window.location.hash === "#defis" &&
+          data.finished &&
+          data.mailRole
+        ) {
           move(4);
           showChallenges(true);
         }
@@ -208,6 +220,17 @@ function App() {
           {error && <a href="./">Se reconnecter</a>}
         </section>
       </main>
+    );
+  if (night)
+    return (
+      <Blackout
+        nonce={p.nonce}
+        exit={() => {
+          history.replaceState(null, "", location.pathname);
+          setNight(false);
+          setView("intro");
+        }}
+      />
     );
   const open = vault ? p.ready && unsealed : count >= p.required;
   const checks = (p.rooms[room] ?? []).map((n) => p.solved.includes(n));
@@ -328,6 +351,18 @@ function App() {
                 </button>
               </>
             )}
+            {(p.mailRole === "admin" ||
+              (p.finished && p.mailRole === "student")) && (
+              <button
+                className="night-launch"
+                onClick={() => {
+                  history.replaceState(null, "", "#blackout");
+                  setNight(true);
+                }}
+              >
+                Mission 2 · Blackout →
+              </button>
+            )}
             <h1>
               Quatre salles.
               <br />
@@ -348,29 +383,30 @@ function App() {
               45 à 60 min · Équipes de 2 à 4 · Calculatrice, feuille et crayon
             </p>
             {testButton}
-            {!p.finished && (p.ready ? (
-              <>
-                <p>
-                  24/24 ! Il reste à trouver la porte secrète. Appuyez sur E
-                  près de la porte, puis traversez-la.
-                </p>
-                <button className="primary" onClick={() => move(4)}>
-                  Trouver la porte secrète →
-                </button>
-              </>
-            ) : (
-              <>
-                {remaining === 0 && (
+            {!p.finished &&
+              (p.ready ? (
+                <>
                   <p>
-                    24/24 ! Traversez les portes ouvertes dans l’ordre pour
-                    rejoindre le cœur du complexe.
+                    24/24 ! Il reste à trouver la porte secrète. Appuyez sur E
+                    près de la porte, puis traversez-la.
                   </p>
-                )}
-                <button className="primary" onClick={() => move(room)}>
-                  {p.solved.length ? "Reprendre" : "Entrer"} · {names[room]} ↗
-                </button>
-              </>
-            ))}
+                  <button className="primary" onClick={() => move(4)}>
+                    Trouver la porte secrète →
+                  </button>
+                </>
+              ) : (
+                <>
+                  {remaining === 0 && (
+                    <p>
+                      24/24 ! Traversez les portes ouvertes dans l’ordre pour
+                      rejoindre le cœur du complexe.
+                    </p>
+                  )}
+                  <button className="primary" onClick={() => move(room)}>
+                    {p.solved.length ? "Reprendre" : "Entrer"} · {names[room]} ↗
+                  </button>
+                </>
+              ))}
             <p className="note">
               Sauvegarde automatique sur le compte de {p.name}. Déconnectez-vous
               après la séance.

@@ -1,0 +1,136 @@
+.splash .night-launch,
+.blackout button {
+  background: #12353b;
+  color: #b9ffec;
+  border: 1px solid #61beaa;
+  border-radius: 8px;
+  padding: 9px 14px;
+  font-size: 14px;
+  letter-spacing: 0.01em;
+}
+.splash .night-launch {
+  display: block;
+  margin: 14px 0;
+}
+.blackout {
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 68% 15%, #225058, transparent 58%),
+    linear-gradient(145deg, #102630, #030c17);
+  color: #ecfff8;
+}
+.blackout button:hover:enabled,
+.splash .night-launch:hover,
+.bo-foot button,
+.bo-shade section > button:first-of-type:not(.bo-choice) {
+  background: #ffc260;
+  color: #15232b;
+  border-color: #ffc260;
+}
+.bo-top,
+.bo-goal,
+.bo-foot,
+.bo-shade section {
+  background: #071822eb;
+  border: 1px solid #8cc9c43d;
+  border-radius: 14px;
+  padding: 14px 20px;
+}
+.bo-top,
+.bo-foot,
+.bo-goal,
+.bo-shade,
+.bo-cross {
+  position: absolute;
+}
+.bo-top {
+  top: 12px;
+  left: 2%;
+  right: 2%;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  z-index: 3;
+  flex-wrap: wrap;
+  padding: 9px 14px;
+}
+.bo-top strong {
+  letter-spacing: 0.14em;
+  color: #ffca72;
+}
+.bo-top button {
+  margin-left: auto;
+}
+.bo-goal {
+  top: 90px;
+  left: 2%;
+  width: min(310px, 90vw);
+  font-size: 15px;
+}
+.bo-goal button {
+  font-size: 12px;
+  padding: 6px;
+  margin-right: 4px;
+}
+.bo-foot {
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  max-width: 96vw;
+  width: max-content;
+  font-size: 13px;
+  color: #c1dfdf;
+}
+.bo-foot p {
+  margin: 0 0 6px;
+}
+.bo-foot button {
+  margin-bottom: 8px;
+  font-size: 16px;
+}
+.bo-cross {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-shadow: 0 1px 3px #000;
+  pointer-events: none;
+}
+.bo-shade {
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #020c1366;
+  padding: 90px 12px 12px;
+}
+.bo-shade section {
+  width: min(540px, 94vw);
+  padding: clamp(16px, 4vw, 36px);
+  max-height: calc(100dvh - 110px);
+  overflow: auto;
+  box-shadow: 0 20px 70px #0005;
+}
+.blackout small {
+  color: #7be4cd;
+  letter-spacing: 0.22em;
+}
+.bo-shade h2 {
+  color: #fff;
+  font-size: clamp(30px, 5vw, 56px);
+  letter-spacing: -0.04em;
+}
+.bo-shade button {
+  margin: 5px 6px 5px 0;
+}
+.bo-shade .bo-choice {
+  width: 100%;
+  text-align: left;
+}
+.bo-shade details {
+  color: #afe8db;
+  margin: 12px 0;
+}
+.blackout [role="alert"] {
+  color: #ffbf90;
+}

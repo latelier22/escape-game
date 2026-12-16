@@ -39,3 +39,9 @@ Pour tester la messagerie sans envoi réel après compilation, exécuter `CHROMI
 ### Épreuve finale des gagnants
 
 Dans **Défis publiés**, chaque tentative tire une question par QCM public d’élève, y compris les siens. Les QCM d’admin0 sont exclus. Un nouveau défi rejoint le prochain tirage. Si un défi du tirage est retiré, il faut relancer l’épreuve. Le serveur vérifie le tirage signé pour le compte WP0 et affiche le corrigé une fois toutes les réponses saisies. Seul le dernier résultat terminé est conservé dans la table SQLite final_results. Cette épreuve facultative ne modifie pas la progression des quatre salles.
+
+## Mission 2 — Blackout · premier chapitre
+
+Accès depuis l’accueil ou https://wp0.latelier22.fr/mission-energie/#blackout après victoire, avec accès direct pour admin0. Le chapitre est facultatif. En vue subjective, avancer avec ZQSD ou les flèches et tourner avec le clic maintenu. E récupère la lampe ou active la console proche, F bascule le faisceau et R replace au dernier objectif de la tentative. La lampe est sans limite d’autonomie. Le balisage reste visible. Deux QCM à choix unique commandent le rétablissement du courant puis la liaison radio.
+
+Blackout.tsx gère les objectifs et les questions. BlackoutWorld.tsx contient le parcours 3D continu avec déplacements contraints au sol et collisions géométriques propres au chapitre. Le moteur commun de la première mission reste inchangé. Le serveur vérifie les prérequis, le nonce et les réponses dans server/blackout.php. Les trois jalons WP0 sont _mission_blackout_v1_0 à _mission_blackout_v1_2. Rejouer ne supprime aucun acquis. La position et l’état du faisceau sont temporaires. Après compilation, lancer le test autonome avec `CHROMIUM_PATH=/usr/bin/chromium bash energie/tests/mail/run.sh blackout.cjs` depuis la racine.

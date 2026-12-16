@@ -6,7 +6,7 @@ class MemoryDB {
  public $db;
  function __construct(){
  $this->db=new PDO('sqlite:'.getenv('TEST_DB'));
- $this->db->exec("CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY, batch_id TEXT, class_id INTEGER, sender INTEGER, target_student INTEGER, target_teacher INTEGER, body TEXT, created TEXT, important INT DEFAULT 0, link TEXT DEFAULT '');CREATE TABLE IF NOT EXISTS meta(uid INT, k TEXT, val INT, PRIMARY KEY(uid,k))");
+ $this->db->exec("CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY, batch_id TEXT, class_id INTEGER, sender INTEGER, target_student INTEGER, target_teacher INTEGER, body TEXT, created TEXT, important INT DEFAULT 0, link TEXT DEFAULT '');CREATE TABLE IF NOT EXISTS meta(uid INT, k TEXT, val TEXT, PRIMARY KEY(uid,k))");
  }
  function query($sql){return $this->db->exec($sql==='START TRANSACTION'?'BEGIN':$sql);}
  function prepare($sql,...$nums){return sprintf($sql,...$nums);}
@@ -33,6 +33,10 @@ function wp_generate_uuid4(){return bin2hex(random_bytes(6));}
 function current_time($f,$g){return gmdate('Y-m-d H:i:s');}
 if(($_GET['api']??'')==='messages')MissionEnergie\mail_api($_SERVER['REQUEST_METHOD'],'test');
 $won=isset($_SERVER['HTTP_X_WIN']);
+if(($_GET['api']??'')==='blackout'){
+ require __DIR__.'/../../server/blackout.php';
+ MissionEnergie\blackout_api($_SERVER['REQUEST_METHOD'],'test',$won);
+}
 if(($_GET['api']??'')==='challenges'){
  require __DIR__.'/../../server/challenges.php';
  MissionEnergie\quiz_api($_SERVER['REQUEST_METHOD'],'test',$won,getenv('TEST_DB'));

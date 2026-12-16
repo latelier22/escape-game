@@ -31,6 +31,10 @@ $progress=static function()use($user,$prefix){
 };
 $method=$_SERVER['REQUEST_METHOD'];
 require dirname(__DIR__).'/server/messages.php';
+if ($_GET['api']==='blackout') {
+    require dirname(__DIR__).'/server/blackout.php';
+    blackout_api($method,$action,$progress()['finished']);
+}
 if ($_GET['api']==='challenges') {
     require dirname(__DIR__).'/server/challenges.php';
     quiz_api($method,$action,$progress()['finished'],'/var/www/mission-energie/shared/challenges.sqlite');

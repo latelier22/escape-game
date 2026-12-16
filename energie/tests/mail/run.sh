@@ -9,4 +9,4 @@ pid=$!
 trap 'kill "$pid" 2>/dev/null || true; rm -f "$tmp/test.sqlite" "$tmp/server.log"; rmdir "$tmp"' EXIT
 sleep .4
 kill -0 "$pid"
-node check.cjs
+node "${1:-check.cjs}"
