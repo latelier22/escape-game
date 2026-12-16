@@ -185,7 +185,173 @@ function Batch({
     </instancedMesh>
   );
 }
-const checkpoints = [-4, 2, 20, 47];
+const dam: Part[] = [],
+  signals: Part[] = [],
+  pines: Part[] = [],
+  trunks: number[][] = [];
+const pine = "#23584a",
+  steel = "#244359",
+  concrete = "#8ea6a7",
+  orange = "#df7839";
+function structure(
+  x: number,
+  y: number,
+  d: number,
+  w: number,
+  h: number,
+  l: number,
+  c = steel,
+  a = 0,
+) {
+  dam.push([x, y, d, w, h, l, c, a]);
+}
+structure(0, -0.52, 1, 80, 1, 18, pine);
+structure(0, -0.52, 30, 80, 1, 28, pine);
+structure(0, -0.78, 13, 85, 0.2, 6, "#279cb1");
+for (let i = 0; i < 80; i++) {
+  const x = ((i * 17.78) % 63) - 31;
+  const d = 10.4 + ((i * 3.71) % 5.2);
+  signals.push([x, -0.668, d, 0.3 + (i % 4) * 0.35, 0.01, 0.04, "#8edce5"]);
+}
+for (let i = 0; i < 150; i++) {
+  const x = ((i * 13.73) % 48) - 24,
+    d = ((i * 17.3) % 46) - 9;
+  if ((d > 9 && d < 17) || Math.abs(x) < (d > 17 ? 9 : 3.3)) continue;
+  trunks.push([x, d]);
+  const h = 4 + ((i * 3.49) % 5);
+  structure(x, 1, d, 0.46, 2, 0.46, "#5f4439");
+  for (let j = 0; j < 3; j++)
+    pines.push([
+      x,
+      1 + h * (0.25 + j * 0.24),
+      d,
+      h * (0.27 - j * 0.045),
+      h * 0.6,
+      h * (0.27 - j * 0.045),
+      ["#103f3b", pine, "#44825c"][j],
+    ]);
+}
+for (let i = 0; i < 25; i++)
+  pines.push([
+    i * 3 - 36,
+    0,
+    49 + ((i * 13) % 7),
+    8,
+    18 + ((i * 7) % 15),
+    8,
+    "#526b81",
+  ]);
+for (let i = 0; i < 19; i++)
+  structure(
+    0,
+    -0.1,
+    10 + i / 3,
+    3.8,
+    0.2,
+    0.316,
+    i % 2 ? "#a47c59" : "#866147",
+  );
+structure(0, -0.08, 4, 3.4, 0.16, 12, "#aa8961");
+structure(0, -0.08, 18, 3.6, 0.16, 4, concrete);
+structure(0, -0.12, 24, 16, 0.24, 8, concrete);
+structure(0, 6.6, 20, 16, 5.2, 0.36, steel);
+structure(0, 10, 30, 16, 0.4, 20, steel);
+structure(0, 5.84, 34, 16, 0.32, 12, concrete);
+structure(0, 5, 40, 16, 10, 0.4, steel);
+structure(0, 6.1, 34, 2.7, 0.2, 11.8, steel);
+for (const s of [-1, 1]) {
+  for (let i = 0; i < 5; i++) {
+    const d = 10 + i * 1.5;
+    structure(s * 1.8, 0.59, d, 0.14, 1.3, 0.14, steel);
+    signals.push([s * 1.8, 1.28, d, 0.2, 0.14, 0.2, ice]);
+  }
+  structure(s * 1.8, 1.05, 13, 0.1, 0.1, 6.2, orange);
+  structure(s * 4.9, 2, 20, 6.2, 4, 0.4, concrete);
+  structure(s * 1.84, 2, 19.74, 0.19, 4, 0.15, orange);
+  structure(s * 8, 5, 30, 0.4, 10, 20, steel);
+  structure(s * 1.86, 5, 26, 0.18, 10, 4, steel);
+  for (let i = 0; i < 7; i++) {
+    structure(s * 1.5, 6.72, 28 + i * 1.75, 0.1, 1.4, 0.1, orange);
+    structure(s * 6.6, 2, 20.8 + i, 1, 4, 0.65, steel);
+    signals.push([s * 1.2, 6.21, 29 + i * 1.4, 0.06, 0.02, 0.78, ice]);
+  }
+  structure(s * 1.5, 7.36, 33.5, 0.1, 0.1, 11, orange);
+  signals.push([s * 1.7, 5, 24, 0.08, 10, 0.08, gold]);
+  for (let i = 0; i < 4; i++) {
+    structure(s * 4.7, 6.5, 19.76, 5.5, 0.52, 0.15, steel);
+    signals.push([s * 4.7, 5 + i, 19.75, 5.5, 0.54, 0.08, "#70c6cb"]);
+  }
+  for (let i = 0; i < 12; i++) {
+    signals.push([s * 1.32, 0.035, -1 + i * 0.9, 0.09, 0.04, 0.47, gold]);
+    signals.push([s * 1.32, 0.035, 16.3 + i * 0.65, 0.09, 0.04, 0.35, ice]);
+  }
+}
+structure(0, 4.2, 19.7, 16, 0.38, 0.8, orange);
+structure(0, 5, 28, 16, 2, 0.2, steel);
+for (let i = 0; i < 5; i++)
+  signals.push([0, 1 + i * 0.8, 27.88, 2.9, 0.05, 0.05, ice]);
+for (const [d, y] of [
+  [7, 0],
+  [37, 6.2],
+]) {
+  structure(1.12, y + 0.65, d, 1, 1.3, 0.68, orange);
+  structure(1.12, y + 1.5, d, 1.14, 0.6, 0.35, steel);
+  signals.push([1.12, y + 1.52, d - 0.19, 0.9, 0.36, 0.04, ice]);
+  signals.push([1.12, y + 1.88, d, 1.15, 0.06, 0.38, gold]);
+}
+function allowedDam(x: number, d: number, stage: number, high: boolean) {
+  const a = Math.abs(x);
+  if (high)
+    return (
+      d >= 24.4 && d < 39 && a < 1.17 && !(x > 0.31 && Math.abs(d - 37) < 0.74)
+    );
+  if (d < -5 || d > 27.5 || a > 11.8) return false;
+  if (d > 9.6 && d < 16.4 && a > 1.44) return false;
+  if (stage === 3 && d > 9.4) return false;
+  if (d > 19.5 && d < 20.5 && a > 1.45) return false;
+  if (d >= 20.5 && a > 5.6) return false;
+  if (d >= 23.6 && a > 1.15) return false;
+  if (Math.abs(d - 7) < 0.75 && Math.abs(x - 1.12) < 0.83) return false;
+  return !trunks.some(([tx, td]) => Math.hypot(tx - x, td - d) < 0.58);
+}
+function Dam({ stage }: { stage: number }) {
+  return (
+    <>
+      <Batch parts={dam} />
+      <Batch parts={signals} lit />
+      <Batch parts={pines} cone />
+      {stage === 3 && (
+        <mesh position={[0, 0.92, -9.88]}>
+          <boxGeometry args={[3.64, 0.26, 0.15]} />
+          <meshStandardMaterial color={orange} />
+        </mesh>
+      )}
+      {[-1, 1].map((s) => (
+        <group key={s} position={[s * 4.3, 7, -34]}>
+          <mesh>
+            <cylinderGeometry args={[1.97, 1.97, 1.96, 32]} />
+            <meshStandardMaterial color={steel} />
+          </mesh>
+          <mesh position={[0, 1, 0]}>
+            <cylinderGeometry args={[1.6, 1.6, 0.28, 32]} />
+            <meshStandardMaterial color={orange} />
+          </mesh>
+          <mesh position={[0, 1.2, 0]}>
+            <cylinderGeometry args={[0.68, 0.78, 0.32, 20]} />
+            <meshStandardMaterial color={concrete} />
+          </mesh>
+        </group>
+      ))}
+      <pointLight
+        position={[0, 8.6, -34]}
+        intensity={46}
+        color={stage === 6 ? ice : gold}
+      />
+    </>
+  );
+}
+
+const checkpoints = [-4, 2, 20, 0, 8.5, 26];
 function walkable(x: number, d: number, power: boolean) {
   if (d < -5.5 || d > 52.8 || (!power && d > 21.45)) return false;
   const width =
@@ -219,6 +385,9 @@ function Walk({ stage, spawn, paused, lit, report }: Props) {
   const beam = useRef<SpotLight>(null),
     door = useRef<Mesh>(null);
   const last = useRef("");
+  const second = spawn >= 3;
+  const cabin = useRef<Mesh>(null);
+  const elapsed = useRef(spawn === 5 ? 4 : 0);
   useEffect(() => {
     const el = gl.domElement;
     const down = (e: KeyboardEvent) => {
@@ -251,22 +420,33 @@ function Walk({ stage, spawn, paused, lit, report }: Props) {
     const p = pos.current,
       step = Math.min(0.12, dt);
     const key = (...codes: string[]) => Number(codes.some((c) => keys.has(c)));
-    if (!paused) {
+    const lifting = second && stage >= 5 && elapsed.current < 4;
+    if (lifting && !paused)
+      elapsed.current = Math.min(4, elapsed.current + step);
+    const high = second && elapsed.current >= 4;
+    const elevation = 3 * (1 - Math.cos((Math.PI * elapsed.current) / 4));
+    if (second) cabin.current!.position.y = elevation - 0.12;
+    if (!paused && !lifting) {
       p.yaw += (key("ArrowLeft") - key("ArrowRight")) * step * 1.8;
       const f = key("KeyZ", "KeyW", "ArrowUp") - key("KeyS", "ArrowDown");
       const r = key("KeyD") - key("KeyQ", "KeyA");
       const v = (step * 4) / Math.max(1, Math.hypot(f, r));
       const x = p.x + (r * Math.cos(p.yaw) - f * Math.sin(p.yaw)) * v;
       const d = p.d + (f * Math.cos(p.yaw) + r * Math.sin(p.yaw)) * v;
-      const pass = stage >= 2 && door.current!.position.y > 3.9;
-      if (walkable(x, p.d, pass)) p.x = x;
-      if (walkable(p.x, d, pass)) p.d = d;
+      const allowed = (x: number, d: number) =>
+        second
+          ? allowedDam(x, d, stage, high)
+          : walkable(x, d, stage >= 2 && door.current!.position.y > 3.9);
+      if (allowed(x, p.d)) p.x = x;
+      if (allowed(p.x, d)) p.d = d;
     }
-    const y = Math.min(4, Math.max(0, (12 - p.d) / 2));
+    const y = second
+      ? elevation + (p.d > 28 ? 0.2 : 0)
+      : Math.min(4, Math.max(0, (12 - p.d) / 2));
     camera.position.set(p.x, y + 1.58, -p.d);
     camera.rotation.set(
       p.pitch -
-        (p.d > 4 && p.d < 12
+        (!second && p.d > 4 && p.d < 12
           ? 0.32 * Math.sin(((p.d - 4) * Math.PI) / 8) * Math.cos(p.yaw)
           : 0),
       p.yaw,
@@ -281,13 +461,37 @@ function Walk({ stage, spawn, paused, lit, report }: Props) {
       .multiplyScalar(8)
       .add(camera.position);
     light.target.updateMatrixWorld();
-    door.current!.position.y = Math.min(
-      stage >= 2 ? 6 : 2,
-      door.current!.position.y + step * 3,
-    );
-    const zone = p.d < 4 ? 0 : p.d < 12 ? 1 : p.d < 22 ? 2 : p.d < 38 ? 3 : 4;
-    const near =
-      stage < 3 && Math.hypot(p.x - 1.12, p.d - [0, 18, 51][stage]) < 2.65;
+    if (!second)
+      door.current!.position.y = Math.min(
+        stage >= 2 ? 6 : 2,
+        door.current!.position.y + step * 3,
+      );
+    const zone = second
+      ? high
+        ? 9
+        : lifting
+          ? 8
+          : p.d < 10
+            ? 5
+            : p.d < 16
+              ? 6
+              : 7
+      : p.d < 4
+        ? 0
+        : p.d < 12
+          ? 1
+          : p.d < 22
+            ? 2
+            : p.d < 38
+              ? 3
+              : 4;
+    const near = second
+      ? stage === 3
+        ? Math.hypot(p.x - 1.12, p.d - 7) < 2.7
+        : stage === 4
+          ? p.d >= 24.5
+          : stage === 5 && high && Math.hypot(p.x - 1.12, p.d - 37) < 2.7
+      : stage < 3 && Math.hypot(p.x - 1.12, p.d - [0, 18, 51][stage]) < 2.65;
     if (last.current !== zone + ":" + near) {
       last.current = zone + ":" + near;
       report(zone, near);
@@ -303,10 +507,17 @@ function Walk({ stage, spawn, paused, lit, report }: Props) {
         angle={0.49}
         penumbra={0.64}
       />
-      <mesh ref={door} position={[0, 2, -22]}>
-        <boxGeometry args={[4, 4, 0.26]} />
-        <meshStandardMaterial color="#b05223" />
-      </mesh>
+      {second ? (
+        <mesh ref={cabin} position={[0, -0.12, -26]}>
+          <boxGeometry args={[3.6, 0.24, 4]} />
+          <meshStandardMaterial color={orange} />
+        </mesh>
+      ) : (
+        <mesh ref={door} position={[0, 2, -22]}>
+          <boxGeometry args={[4, 4, 0.26]} />
+          <meshStandardMaterial color="#b05223" />
+        </mesh>
+      )}
     </>
   );
 }
@@ -326,32 +537,38 @@ export function BlackoutWorld(props: Props) {
           position={[6, 12, 4]}
           intensity={power ? 1.3 : 0.24}
         />
-        <Batch parts={blocks} />
-        <Batch parts={neon} lit />
-        <Batch parts={trees} cone />
-        <pointLight
-          position={[0, 6, -0.2]}
-          color="#ffb358"
-          intensity={14}
-          distance={7}
-        />
-        <pointLight
-          position={[0, 2.8, -17]}
-          color={power ? ice : "#ff5234"}
-          intensity={power ? 40 : 5}
-          distance={10}
-        />
-        {props.stage === 0 && (
-          <group position={[1.12, 5.34, 0]} rotation={[0, 0, Math.PI / 2]}>
-            <mesh>
-              <cylinderGeometry args={[0.11, 0.12, 0.62, 12]} />
-              <meshStandardMaterial color={gold} />
-            </mesh>
-            <mesh position={[0, 0.3, 0]}>
-              <cylinderGeometry args={[0.18, 0.13, 0.19, 12]} />
-              <meshBasicMaterial color="#fff7cf" />
-            </mesh>
-          </group>
+        {props.spawn >= 3 ? (
+          <Dam stage={props.stage} />
+        ) : (
+          <>
+            <Batch parts={blocks} />
+            <Batch parts={neon} lit />
+            <Batch parts={trees} cone />
+            <pointLight
+              position={[0, 6, -0.2]}
+              color="#ffb358"
+              intensity={14}
+              distance={7}
+            />
+            <pointLight
+              position={[0, 2.8, -17]}
+              color={power ? ice : "#ff5234"}
+              intensity={power ? 40 : 5}
+              distance={10}
+            />
+            {props.stage === 0 && (
+              <group position={[1.12, 5.34, 0]} rotation={[0, 0, Math.PI / 2]}>
+                <mesh>
+                  <cylinderGeometry args={[0.11, 0.12, 0.62, 12]} />
+                  <meshStandardMaterial color={gold} />
+                </mesh>
+                <mesh position={[0, 0.3, 0]}>
+                  <cylinderGeometry args={[0.18, 0.13, 0.19, 12]} />
+                  <meshBasicMaterial color="#fff7cf" />
+                </mesh>
+              </group>
+            )}
+          </>
         )}
         <Walk {...props} />
       </Canvas>
