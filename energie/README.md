@@ -35,3 +35,7 @@ Dans Mes QCM, l’élève retrouve ses brouillons et peut supprimer ses propres 
 Le contenu reprend le questionnaire et les critères de validation fournis par l’enseignant.
 
 Pour tester la messagerie sans envoi réel après compilation, exécuter `CHROMIUM_PATH=/usr/bin/chromium bash energie/tests/mail/run.sh`. Le serveur local utilise des comptes fictifs et une base SQLite temporaire.
+
+### Épreuve finale des gagnants
+
+Dans **Défis publiés**, chaque tentative tire une question par QCM public d’élève, y compris les siens. Les QCM d’admin0 sont exclus. Un nouveau défi rejoint le prochain tirage. Si un défi du tirage est retiré, il faut relancer l’épreuve. Le serveur vérifie le tirage signé pour le compte WP0 et affiche le corrigé une fois toutes les réponses saisies. Seul le dernier résultat terminé est conservé dans la table SQLite final_results. Cette épreuve facultative ne modifie pas la progression des quatre salles.

@@ -10,7 +10,7 @@ type Entry = {
   n: number;
   best: number | null;
 };
-type Question = { texte: string; choix: string[] };
+type Question = { texte: string; choix: string[]; source?: string };
 type Quiz = { titre: string; theme: string; questions: Question[] };
 type Result = {
   score: number;
@@ -47,6 +47,9 @@ export function Challenges({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [items, list] = useState<Entry[]>([]);
+  const [total, setTotal] = useState(0);
+  const [last, setLast] = useState<{ score: number; total: number } | null>();
+  const [draw, setDraw] = useState<{ picks: number[][]; signature: string }>();
   const [theme, change] = useState("");
   const [copied, mark] = useState(false);
   const [mode, show] = useState<"list" | "create" | "play">("list");
@@ -89,6 +92,8 @@ export function Challenges({
   async function reload() {
     const data = await request("list");
     list(data.items);
+    setTotal(data.finalCount);
+    setLast(data.lastFinal);
     show("list");
     search("");
   }
@@ -99,7 +104,8 @@ export function Challenges({
     return () => dialog.close();
   }, []);
   async function start(n: number) {
-    const data = await request("play", { id: n });
+    const data = n ? await request("play", { id: n }) : await request("final");
+    setDraw(n ? undefined : { picks: data.picks, signature: data.signature });
     pick(n);
     setQuiz(data.quiz);
     isDraft(data.draft);
@@ -182,6 +188,19 @@ export function Challenges({
         {info && <p role="status">{info}</p>}
         {mode === "list" && (
           <>
+            {tab === "public" && (
+              <section className="final-round">
+                <small>SALLE DES GAGNANTS</small>
+                <h3>Épreuve finale</h3>
+                <p>Une question au hasard par défi publié par un élève. Répondez à tout pour découvrir votre score et le corrigé.</p>
+                {last && <p>Dernier score · {last.score}/{last.total}</p>}
+                {total ? (
+                  <button className="primary" disabled={busy} onClick={() => void run(() => start(0))}>
+                    Lancer l’épreuve · {total} question{total > 1 ? "s" : ""} →
+                  </button>
+                ) : <p>Disponible dès le premier défi publié par un élève.</p>}
+              </section>
+            )}
             <div className="ch-row">
               <button
                 aria-pressed={tab === "public"}
@@ -364,7 +383,7 @@ export function Challenges({
             {!result ? (
               <>
                 <p>
-                  Question {index + 1} / {quiz.questions.length}
+                  Question {index + 1} / {quiz.questions.length}{q.source && " · " + q.source}
                 </p>
                 <h3>{q.texte}</h3>
                 <div className="options">
@@ -405,7 +424,7 @@ export function Challenges({
                       disabled={busy || !answers.every(Boolean)}
                       onClick={() =>
                         void run(async () =>
-                          grade(await request("submit", { id, answers })),
+                          grade(await (draw ? request("final-submit", { ...draw, answers }) : request("submit", { id, answers }))),
                         )
                       }
                     >
@@ -427,6 +446,7 @@ export function Challenges({
                 )}
                 {result.correction.map((c, i) => (
                   <article key={i}>
+                    {c.source && <p>{c.source}</p>}
                     <b>
                       {answers[i] === c.reponse ? "✓" : "✗"} {c.texte}
                     </b>
@@ -455,7 +475,7 @@ export function Challenges({
                     disabled={busy}
                     onClick={() => void run(() => start(id))}
                   >
-                    Rejouer
+                    {draw ? "Nouveau tirage" : "Rejouer"}
                   </button>
                 </div>
               </>

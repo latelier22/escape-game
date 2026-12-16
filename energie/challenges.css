@@ -89,3 +89,14 @@
   display: block;
   margin-top: 8px;
 }
+.challenges .final-round {
+  padding: 16px 20px;
+  margin-bottom: 18px;
+  border-radius: 14px;
+  background: #dff3ea;
+  border-left: 5px solid var(--green);
+}
+.challenges .final-round h3 {
+  margin: 4px 0;
+  font-size: 1.4rem;
+}

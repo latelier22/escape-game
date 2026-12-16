@@ -42,21 +42,79 @@ function quiz_db(string $file):PDO{
         CREATE TABLE IF NOT EXISTS quizzes(
         id INTEGER PRIMARY KEY AUTOINCREMENT, owner INTEGER NOT NULL, content TEXT NOT NULL,
         status TEXT NOT NULL DEFAULT 'draft', tested INTEGER DEFAULT 0, created INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS final_results(player INTEGER PRIMARY KEY,score INTEGER NOT NULL,total INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS scores(quiz INTEGER NOT NULL,player INTEGER NOT NULL,best INTEGER NOT NULL,PRIMARY KEY(quiz,player));");
     return $db;
 }
+function quiz_grade(array $questions,mixed $answers):array{
+    if(!is_array($answers)||!array_is_list($answers)||count($answers)!==count($questions))
+        throw new InvalidArgumentException('Répondez à toutes les questions.');
+    $score=0;
+    foreach($questions as $i=>$q){
+        if(!in_array($answers[$i],['A','B','C','D'],true))throw new InvalidArgumentException('Choisissez une réponse par question.');
+        if($answers[$i]===$q['reponse'])++$score;
+    }
+    return ['score'=>$score,'correction'=>$questions];
+}
+function student_author(int $id):bool{
+    $user=get_userdata($id);
+    return $user && in_array('eleve',$user->roles,true) && !atelier_snt_is_admin0($user);
+}
+// Le tirage signé reste stable si un autre défi est publié pendant la partie.
+function final_signature(int $uid,array $picks):string{
+    return hash_hmac('sha256',json_encode([$uid,$picks],JSON_THROW_ON_ERROR),wp_salt('nonce'));
+}
+function final_round(PDO $db,int $uid,array $in):array{
+    $submit=$in['op']==='final-submit';
+    if($submit){
+        $picks=$in['picks']??null;
+        if(!is_array($picks)||!$picks||!is_string($in['signature']??null)||
+           !hash_equals(final_signature($uid,$picks),$in['signature']))
+            throw new InvalidArgumentException('Tirage invalide. Relancez l’épreuve.');
+    }else{
+        $picks=[];
+        foreach($db->query("SELECT id,owner FROM quizzes WHERE status='public'") as $row){
+            if(student_author($row['owner']))$picks[]=[$row['id'],0];
+        }
+        if(!$picks)throw new InvalidArgumentException('Aucun défi élève publié pour le moment.');
+        shuffle($picks);
+    }
+    $questions=[];
+    $query=$db->prepare("SELECT content FROM quizzes WHERE id=? AND status='public'");
+    foreach($picks as $i=>[$id,$index]){
+        $query->execute([$id]);
+        $content=$query->fetchColumn();
+        if(!$content)throw new InvalidArgumentException('Un défi a été retiré. Revenez à la liste et relancez l’épreuve.');
+        $quiz=json_decode($content,true,16,JSON_THROW_ON_ERROR);
+        if(!$submit)$picks[$i][1]=$index=random_int(0,count($quiz['questions'])-1);
+        $q=$quiz['questions'][$index];
+        $q['source']=$quiz['titre'];
+        if(!$submit)unset($q['reponse'],$q['explication']);
+        $questions[]=$q;
+    }
+    if(!$submit)return ['quiz'=>['titre'=>'Épreuve finale','theme'=>'Tous les thèmes','questions'=>$questions],
+        'picks'=>$picks,'signature'=>final_signature($uid,$picks),'draft'=>false];
+    $result=quiz_grade($questions,$in['answers']??null);
+    $db->prepare('INSERT OR REPLACE INTO final_results(player,score,total) VALUES(?,?,?)')
+        ->execute([$uid,$result['score'],count($questions)]);
+    return $result;
+}
 function quiz_run(PDO $db,int $uid,bool $admin,array $in):array{
     $op=$in['op']??'list';
+    if(in_array($op,['final','final-submit'],true))return final_round($db,$uid,$in);
     if($op==='list'){
         $query=$db->prepare("SELECT q.*,s.best FROM quizzes q LEFT JOIN scores s ON s.quiz=q.id AND s.player=?
             WHERE q.status='public' OR (q.owner=? AND q.status IN ('draft','hidden')) ORDER BY q.id DESC");
-        $query->execute([$uid,$uid]);$items=[];
+        $query->execute([$uid,$uid]);$items=[];$count=0;
         foreach($query as $row){
             $quiz=json_decode($row['content'],true);
+            if($row['status']==='public'&&student_author($row['owner']))++$count;
             $items[]=['id'=>$row['id'],'mine'=>$uid===$row['owner'],'titre'=>$quiz['titre'],'theme'=>$quiz['theme'],
                 'n'=>count($quiz['questions']),'status'=>$row['status'],'tested'=>(bool)$row['tested'],'best'=>$row['best']];
         }
-        return ['items'=>$items];
+        $last=$db->prepare('SELECT score,total FROM final_results WHERE player=?');
+        $last->execute([$uid]);
+        return ['items'=>$items,'finalCount'=>$count,'lastFinal'=>$last->fetch()?:null];
     }
     if($op==='import'){
         $data=quiz_data($in['quiz']??null);
@@ -89,20 +147,14 @@ function quiz_run(PDO $db,int $uid,bool $admin,array $in):array{
         return ['quiz'=>$quiz,'draft'=>$row['status']==='draft'];
     }
     if($op==='submit'){
-        $answers=$in['answers']??null;
-        if(!is_array($answers)||!array_is_list($answers)||count($answers)!==count($quiz['questions']))
-            throw new InvalidArgumentException('Répondez à toutes les questions.');
-        $score=0;
-        foreach($quiz['questions'] as $i=>$q){
-            if(!in_array($answers[$i],['A','B','C','D'],true))throw new InvalidArgumentException('Choisissez une réponse par question.');
-            if($answers[$i]===$q['reponse'])++$score;
-        }
+        $result=quiz_grade($quiz['questions'],$in['answers']??null);
+        $score=$result['score'];
         if($row['status']==='draft'){
             $db->prepare("UPDATE quizzes SET tested=1 WHERE id=? AND status='draft'")->execute([$id]);
         }else{
             $db->prepare('INSERT INTO scores(quiz,player,best) VALUES(?,?,?) ON CONFLICT(quiz,player) DO UPDATE SET best=max(best,excluded.best)')->execute([$id,$uid,$score]);
         }
-        return ['score'=>$score,'correction'=>$quiz['questions']];
+        return $result;
     }
     throw new InvalidArgumentException('Action indisponible.');
 }

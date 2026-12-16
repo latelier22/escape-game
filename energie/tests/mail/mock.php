@@ -17,6 +17,7 @@ class MemoryDB {
 $wpdb=new MemoryDB();
 function wp_send_json($data,$status=200){http_response_code($status);header('Content-Type: application/json');echo json_encode($data);exit;}
 function get_current_user_id(){return (int)($_SERVER['HTTP_X_FAKE']??0);}
+function wp_salt($scheme){return "test-only";}
 function get_userdata($id){if(!in_array($id,[1,2,3,4]))return false;return (object)['ID'=>$id,'display_name'=>['','Prof','Alice','Benoît','Autre'][$id],'user_login'=>$id===1?'admin0':'demo'.$id,'roles'=>[$id===1?'administrator':($id===4?'professeur':'eleve')]];}
 function wp_get_current_user(){return get_userdata(get_current_user_id());}
 function get_user_by($k,$v){return get_userdata(1);}
