@@ -1,0 +1,12 @@
+{
+ "id":"atelier-web", "title":"Les fragments du Web", "room":"ATELIER HTML / CSS", "objective":"Retrouver la page perdue.",
+ "description":"Une page Web a disparu. Fouille l’atelier : cinq énigmes sont cachées parmi les livres, les plantes et le mobilier. Approche-toi des objets pour les découvrir, puis utilise E pour répondre.",
+ "hidden":true,
+ "objects":[
+  {"id":"web-title","type":"book","position":[-5.8,0,-5.5],"label":"Livre oublié","title":"Le titre disparu","question":"Quelle balise HTML représente le titre le plus important d’une page ? Écris la balise ouvrante, avec ses chevrons.","hint":"Il existe six niveaux de titres. Le plus important porte le numéro 1.","points":10,"reward":"Fragment : les titres"},
+  {"id":"web-link","type":"planter","position":[5.6,0,4.5],"label":"Message dans le pot","title":"Le passage secret","question":"Dans <a href=\"https://exemple.fr\">Visiter</a>, quel attribut contient la destination du lien ?","hint":"C’est le nom placé juste avant le signe =.","points":10,"reward":"Fragment : les liens"},
+  {"id":"web-color","type":"drawer","position":[-4.7,0,1],"label":"Note du tiroir","title":"Un texte en couleur","question":"Quelle propriété CSS permet de changer la couleur du texte ? Écris uniquement le nom de la propriété.","hint":"La couleur de fond utilise background-color. Pour le texte, le nom est plus court.","points":10,"reward":"Fragment : les couleurs"},
+  {"id":"web-class","type":"poster","position":[5.7,0,-4.7],"label":"Au dos du tableau","title":"La bonne sélection","question":"Un élément possède class=\"indice\". Quel sélecteur CSS cible cette classe ?","hint":"Les classes utilisent un point, les identifiants utilisent un dièse.","points":10,"reward":"Fragment : les sélecteurs"},
+  {"id":"web-space","type":"crate","position":[2.7,0,-1.7],"label":"Fiche dans une caisse","title":"Un peu d’espace","question":"Quelle propriété CSS ajoute de l’espace à l’intérieur d’un élément, entre son contenu et sa bordure ?","hint":"La marge extérieure se règle avec margin. On cherche ici la marge intérieure.","points":10,"reward":"Fragment : les espacements"}
+ ]
+}

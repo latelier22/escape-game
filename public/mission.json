@@ -1,0 +1,52 @@
+{
+  "id": "reseau-perdu",
+  "title": "Le réseau perdu",
+  "description": "Le laboratoire est déconnecté. Rétablis les trois systèmes pour déverrouiller la sortie.",
+  "objects": [
+    {
+      "id": "energie",
+      "type": "cabinet",
+      "position": [
+        -4,
+        0,
+        -3
+      ],
+      "title": "Rétablir l’alimentation",
+      "label": "Armoire électrique",
+      "question": "Un appareil fonctionne sous 230 V et consomme 2 A. Quelle est sa puissance en watts ? Saisis uniquement le nombre.",
+      "hint": "La puissance se calcule avec P = U × I.",
+      "points": 10,
+      "reward": "Module énergie"
+    },
+    {
+      "id": "dns",
+      "type": "computer",
+      "position": [
+        0,
+        0,
+        -5
+      ],
+      "title": "Retrouver le serveur",
+      "label": "Terminal réseau",
+      "question": "Quel service traduit un nom de domaine en adresse IP ? Saisis son sigle.",
+      "hint": "Son nom anglais est Domain Name System.",
+      "points": 10,
+      "reward": "Module réseau"
+    },
+    {
+      "id": "ip",
+      "type": "safe",
+      "position": [
+        4,
+        0,
+        -3
+      ],
+      "title": "Identifier la machine",
+      "label": "Coffre de maintenance",
+      "question": "Combien de bits contient une adresse IPv4 ?",
+      "hint": "Elle comporte quatre octets de huit bits.",
+      "points": 10,
+      "reward": "Clé du laboratoire"
+    }
+  ]
+} 

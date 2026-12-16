@@ -1,0 +1,33 @@
+{
+  "name": "snt-adventure-3d",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "playwright test",
+    "server": "php -S 127.0.0.1:8081 -t server",
+    "dev:api": "php -S 127.0.0.1:8081 -t server",
+    "deploy:vps": "bash deploy/deploy.sh"
+  },
+  "dependencies": {
+    "@react-three/drei": "^10.0.0",
+    "@react-three/fiber": "^9.0.0",
+    "@react-three/rapier": "^2.0.0",
+    "ecctrl": "^1.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "three": "^0.179.0",
+    "zustand": "^5.0.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.51.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@types/three": "^0.179.0",
+    "typescript": "^5.7.0",
+    "vite": "^6.1.0"
+  }
+}
