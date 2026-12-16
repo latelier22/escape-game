@@ -43,9 +43,13 @@ function validate(int $q,string $answer): string {
         case 7:
             return $has('\b(tensions?|voltages?|volts?|u)\b') && !$has('pas (la |de )?tension|inutile')?'':'Quelle grandeur manque dans la relation du formulaire ?';
         case 11:
-            return $has('\b(2|deux)\s*kwh\b') && !$has('ne s additionnent pas|pas 2')
-               && ($has('1 ?\+ ?1|1 ?kwh ?\+ ?1|(?:energie|module|stock|capacite energetique).*(addition|cumul|ajout|somm|double|additionn)|(?:addition|somme|ajout|cumul).*(energie|module|stock)|tension.*(?:double|multipliee par 2)|double.*tension'))
-               ?'':'Donnez le total en kWh et justifiez-le avec les énergies ou la tension.';
+            if (!$has('\b(2|deux)\s*kwh\b') || $has('pas (2|deux) ?kwh'))
+                return 'Additionnez les énergies des deux modules et indiquez le total en kWh.';
+            if ($has('ne (?:s )?(?:additionnent|ajoutent|cumulent|doublent?) pas|capacite (?:en ah )?double'))
+                return 'En série, la capacité en Ah reste identique. Que devient la tension du pack ?';
+            $sum = $has('1 ?(?:kwh ?)?\+ ?1\b|(?:energie|module|stock|capacite energetique).*(addition|cumul|ajout|somm|double)|(?:addition|somme|ajout|cumul).*(energie|module|stock)');
+            $voltage = $has('\btensions?\b.{0,32}\b(?:additionnent|ajoutent|cumulent|somment|doubl\w*|multipliee par (?:2|deux))\b|\b(?:additionne|addition|somme|ajoute|cumule|double) (?:des |les |de la |la |deux )*(?:deux )?tensions?\b');
+            return $sum || $voltage ? '' : 'Le total est correct. Expliquez ce que deviennent les deux tensions en série ou écrivez la somme des énergies.';
         case 15:
             $groups=['(?:vitesse|allure).{0,12}(?:elev|haut|rapid|grand|excess|fort)|(?:grande|haute|forte) vitesse|roul\w* (?:trop |plus )?(?:vite|rapid)|exces de vitesse|\bvitesse$|^vitesse (et|avec)',
             'acceler|conduite (?:sportive|agressive|brusque|nerveuse)','montee|denivele|cote\b|pente ascendante|montagne','froid|basse[s]? temperature|temperature[s]? (?:trop )?basse|hiver',

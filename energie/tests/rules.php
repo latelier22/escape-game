@@ -49,4 +49,8 @@ check(!allowed(state(range(1,24),[0,1,2]),4,0),'quatrième passage obligatoire')
 $full=state(range(1,24),[0,1,2,3]);
 check(allowed($full,4,0)&&!allowed($full,4,1)&&!$full['finished'],'porte finale accessible');
 check(state(range(1,24),[0,1,2,3,4])['finished'],'victoire après passage');
+foreach (["2 kWh car les tensions s'ajoutent en série", "2 kWh car les tensions s’additionnent", "Deux kWh, on additionne les tensions", "2 kWh : somme des tensions", "2 kWh car la tension double"] as $answer)
+    check(validate(11,$answer)==='', "Q11 accepté : $answer");
+foreach (["2 kWh", "1 kWh car les tensions s’ajoutent", "2 kWh car les tensions ne s’ajoutent pas", "2 kWh car la capacité en Ah double"] as $answer)
+    check(validate(11,$answer)!=='', "Q11 refusé : $answer");
 echo "$ok vérifications réussies\n";
