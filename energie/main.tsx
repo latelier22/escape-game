@@ -111,6 +111,10 @@ function App() {
         if (!data.rooms) throw Error();
         enter(Math.min(data.level, names.length - 1));
         setP(data);
+        if (window.location.hash === "#defis" && data.finished && data.mailRole) {
+          move(4);
+          showChallenges(true);
+        }
       })
       .catch(() => setError("Connexion WP0 indisponible."));
     return () => window.removeEventListener("pageshow", restore);
@@ -307,6 +311,23 @@ function App() {
         <div className="splash">
           <section>
             <small>STI2D · PREMIÈRE & TERMINALE</small>
+            {p.finished && (
+              <>
+                <p>
+                  Mission accomplie ! Retrouvez les défis sans refaire le
+                  parcours.
+                </p>
+                <button
+                  className="primary"
+                  onClick={() => {
+                    move(4);
+                    showChallenges(true);
+                  }}
+                >
+                  Accéder aux défis des gagnants →
+                </button>
+              </>
+            )}
             <h1>
               Quatre salles.
               <br />
@@ -327,23 +348,7 @@ function App() {
               45 à 60 min · Équipes de 2 à 4 · Calculatrice, feuille et crayon
             </p>
             {testButton}
-            {p.finished ? (
-              <>
-                <p>
-                  Mission accomplie ! Retrouvez les défis sans refaire le
-                  parcours.
-                </p>
-                <button
-                  className="primary"
-                  onClick={() => {
-                    move(4);
-                    showChallenges(true);
-                  }}
-                >
-                  Accéder aux défis des gagnants →
-                </button>
-              </>
-            ) : p.ready ? (
+            {!p.finished && (p.ready ? (
               <>
                 <p>
                   24/24 ! Il reste à trouver la porte secrète. Appuyez sur E
@@ -365,7 +370,7 @@ function App() {
                   {p.solved.length ? "Reprendre" : "Entrer"} · {names[room]} ↗
                 </button>
               </>
-            )}
+            ))}
             <p className="note">
               Sauvegarde automatique sur le compte de {p.name}. Déconnectez-vous
               après la séance.
