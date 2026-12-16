@@ -10,7 +10,8 @@
     "test": "playwright test",
     "server": "php -S 127.0.0.1:8081 -t server",
     "dev:api": "php -S 127.0.0.1:8081 -t server",
-    "deploy:vps": "bash deploy/deploy.sh"
+    "deploy:vps": "bash deploy/deploy.sh",
+    "build:energie": "tsc -p energie/tsconfig.json && vite build --config energie/vite.config.ts"
   },
   "dependencies": {
     "@react-three/drei": "^10.0.0",

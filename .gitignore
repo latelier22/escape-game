@@ -5,3 +5,4 @@ test-results/
 playwright-report/
 
 /escape-game.bundle
+dist-energie/
