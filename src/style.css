@@ -531,3 +531,5 @@ input:focus-visible {
         left: 15px
     }
 }
+/* Garder les étiquettes 3D derrière les panneaux et les dialogues. */
+.game > div:first-child { isolation: isolate; }

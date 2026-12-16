@@ -204,7 +204,8 @@ function Player({
       camInitDis={-5}
       camMaxDis={-7}
       camMinDis={-2}
-      camInitDir={{ x: 0.3, y: 0 }}
+      characterInitDir={Math.PI}
+      camInitDir={{ x: 0.3, y: Math.PI }}
     >
       <Avatar body={body} />
     </Ecctrl>
@@ -471,7 +472,7 @@ function World({
         position={[5, 10, 5]}
         intensity={2.5}
         castShadow
-        shadow-mapSize={[1024, 1024]}
+        shadow-mapSize={[512, 512]}
       />
       <Physics>
         <Box position={[0, -0.2, 0]} size={[16, 0.4, 18]} color={floor} />
@@ -704,6 +705,7 @@ function App() {
           >
             {mission && (
               <Canvas
+                gl={{ antialias: false }}
                 shadows
                 dpr={[1, 1.5]}
                 camera={{ position: [0, 5, 9], fov: 55 }}
