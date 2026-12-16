@@ -37,10 +37,12 @@ Limites en caractères : titre 90, theme 60, texte 450, chaque choix 220, explic
 ${JSON.stringify(sample, null, 2)}`;
 }
 export function Challenges({
+  preview = false,
   nonce,
   admin,
   close,
 }: {
+  preview?: boolean;
   nonce: string;
   admin: boolean;
   close: () => void;
@@ -69,7 +71,7 @@ export function Challenges({
     const r = await fetch("?api=challenges", {
       method: "POST",
       headers: { "X-WP-Nonce": nonce, "Content-Type": "application/json" },
-      body: JSON.stringify({ op, ...fields }),
+      body: JSON.stringify({ op, ...fields, preview }),
       cache: "no-store",
     });
     const data = await r.json();
@@ -188,17 +190,31 @@ export function Challenges({
         {info && <p role="status">{info}</p>}
         {mode === "list" && (
           <>
+            {preview && <p>Test admin0 · Aucun résultat enregistré</p>}
             {tab === "public" && (
               <section className="final-round">
                 <small>SALLE DES GAGNANTS</small>
                 <h3>Épreuve finale</h3>
-                <p>Une question au hasard par défi publié par un élève. Répondez à tout pour découvrir votre score et le corrigé.</p>
-                {last && <p>Dernier score · {last.score}/{last.total}</p>}
+                <p>
+                  Une question au hasard par défi publié par un élève. Répondez
+                  à tout pour découvrir votre score et le corrigé.
+                </p>
+                {last && (
+                  <p>
+                    Dernier score · {last.score}/{last.total}
+                  </p>
+                )}
                 {total ? (
-                  <button className="primary" disabled={busy} onClick={() => void run(() => start(0))}>
+                  <button
+                    className="primary"
+                    disabled={busy}
+                    onClick={() => void run(() => start(0))}
+                  >
                     Lancer l’épreuve · {total} question{total > 1 ? "s" : ""} →
                   </button>
-                ) : <p>Disponible dès le premier défi publié par un élève.</p>}
+                ) : (
+                  <p>Disponible dès le premier défi publié par un élève.</p>
+                )}
               </section>
             )}
             <div className="ch-row">
@@ -208,24 +224,29 @@ export function Challenges({
               >
                 Défis publiés
               </button>
-              <button
-                aria-pressed={tab === "mine"}
-                onClick={() => select("mine")}
-              >
-                Mes QCM
-              </button>
-              <button
-                className="primary"
-                disabled={busy}
-                onClick={() => {
-                  mark(false);
-                  fail("");
-                  tell("");
-                  show("create");
-                }}
-              >
-                + Créer un défi
-              </button>
+              {!preview && (
+                <>
+                  {" "}
+                  <button
+                    aria-pressed={tab === "mine"}
+                    onClick={() => select("mine")}
+                  >
+                    Mes QCM
+                  </button>
+                  <button
+                    className="primary"
+                    disabled={busy}
+                    onClick={() => {
+                      mark(false);
+                      fail("");
+                      tell("");
+                      show("create");
+                    }}
+                  >
+                    + Créer un défi
+                  </button>
+                </>
+              )}{" "}
             </div>
             <div className="ch-row">
               <input
@@ -281,7 +302,7 @@ export function Challenges({
                       Publier
                     </button>
                   )}
-                  {(e.mine || admin) && (
+                  {!preview && (e.mine || admin) && (
                     <button
                       disabled={busy}
                       onClick={() => {
@@ -383,7 +404,8 @@ export function Challenges({
             {!result ? (
               <>
                 <p>
-                  Question {index + 1} / {quiz.questions.length}{q.source && " · " + q.source}
+                  Question {index + 1} / {quiz.questions.length}
+                  {q.source && " · " + q.source}
                 </p>
                 <h3>{q.texte}</h3>
                 <div className="options">
@@ -424,7 +446,11 @@ export function Challenges({
                       disabled={busy || !answers.every(Boolean)}
                       onClick={() =>
                         void run(async () =>
-                          grade(await (draw ? request("final-submit", { ...draw, answers }) : request("submit", { id, answers }))),
+                          grade(
+                            await (draw
+                              ? request("final-submit", { ...draw, answers })
+                              : request("submit", { id, answers })),
+                          ),
                         )
                       }
                     >

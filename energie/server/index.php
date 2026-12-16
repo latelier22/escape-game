@@ -50,6 +50,10 @@ $a=$input['answer']??null;
 $room=$input['room']??null;
 if(!is_int($q)||!is_int($room)||!is_string($a)||mb_strlen($a)>350)
     wp_send_json(['error'=>'Rechargez la mission pour accéder aux nouvelles salles.'],400);
+if(isset($_GET['preview'])){
+    if(mail_role()!=='admin')wp_send_json(['error'=>'Accès refusé.'],403);
+    wp_send_json(preview_move($input,$room,$q,$a));
+}
 if(!allowed($progress(),$room,$q))wp_send_json(['error'=>'Poste ou porte verrouillé. Rechargez votre progression.'],409);
 $error=$q===0?'':validate($q,$a);
 $key=$prefix.($q===0?'door_'.$room:$q);

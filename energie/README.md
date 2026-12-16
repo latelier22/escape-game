@@ -51,3 +51,11 @@ Blackout.tsx gère les objectifs et les questions. BlackoutWorld.tsx contient le
 Après le relais, cliquer sur **Chapitre 2 · Le barrage** depuis l’écran de réussite ou l’accueil de Blackout. Le bois est accessible de part et d’autre du sentier. La borne orange fournit le badge après un QCM. Le pont mène à la centrale. Entrer dans la cabine, utiliser E et répondre au QCM pour monter de 6 mètres. Suivre la passerelle à l’étage pour réactiver la turbine. R repositionne au dernier objectif du parcours en cours. La montée se fait uniquement vers l’étage. Pour revenir en forêt après la victoire, rejouer le chapitre.
 
 La version à deux chapitres utilise ?api=blackout&chapter=2 et conserve les trois premières clés. Les clés _mission_blackout_v1_3 à _mission_blackout_v1_5 enregistrent le badge, la montée et la mise en service. Les anciens onglets sans paramètre chapter continuent à lire une progression plafonnée à trois. Aucun acquis n’est réinitialisé lors d’une nouvelle tentative.
+
+## Carte de test admin0
+
+Depuis le bandeau **Carte des niveaux** ou https://wp0.latelier22.fr/mission-energie/#carte, admin0 peut simuler chaque salle, cliquer sur un numéro de question, partir à 4/6 avec la porte ouverte ou chercher la porte secrète à 24/24. Le mode **Défis et épreuve finale** donne accès aux défis publics en lecture et au corrigé, sans enregistrement de score. La création, la publication et le retrait restent dans **Gérer les défis**, qui agit sur le catalogue réel.
+
+Les onze points de départ de Blackout simulent les objets et objectifs nécessaires. **TEST · Retour à la carte** abandonne l’essai. La carte ne rejoue aucune ancienne réponse sur le serveur. Les écritures de simulation utilisent la vérification admin0 et le nonce WordPress, et renvoient le résultat sans mise à jour des acquis. Le parcours normal reste accessible par **Retour à l’accueil**.
+
+Test isolé depuis la racine, après compilation : `CHROMIUM_PATH=/usr/bin/chromium bash energie/tests/mail/run.sh map.cjs`.

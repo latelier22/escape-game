@@ -35,3 +35,17 @@ function allowed(array $state,int $room,int $q):bool {
     if (!isset(ROOMS[$room]) || $room > $state['level']) return false;
     return $q===0 ? $state['counts'][$room]>=REQUIRED : in_array($q,ROOMS[$room],true);
 }
+
+// Simule uniquement les passages du navigateur admin, sans écrire sur WP0.
+function preview_move(array $input,int $room,int $q,string $answer):array{
+    $solved=array_values(array_intersect(range(1,24),$input['solved']??[]));
+    $level=max(0,min(4,(int)($input['level']??0)));
+    $passes=array_slice(range(0,3),0,$level);
+    if(!allowed(state($solved,$passes),$room,$q))return ['error'=>'Étape de test verrouillée.'];
+    $error=$q===0?'':validate($q,$answer);
+    if(!$error){
+        if($q===0)$passes[]=$room;
+        elseif(!in_array($q,$solved,true))$solved[]=$q;
+    }
+    return state($solved,$passes)+['error'=>$error];
+}

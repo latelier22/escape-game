@@ -32,6 +32,12 @@ function sanitize_textarea_field($v){return strip_tags($v);}
 function wp_generate_uuid4(){return bin2hex(random_bytes(6));}
 function current_time($f,$g){return gmdate('Y-m-d H:i:s');}
 if(($_GET['api']??'')==='messages')MissionEnergie\mail_api($_SERVER['REQUEST_METHOD'],'test');
+require __DIR__.'/../../server/rules.php';
+if(($_GET['api']??'')==='1'&&isset($_GET['preview'])){
+ if(MissionEnergie\mail_role()!=='admin'||$_SERVER['HTTP_X_WP_NONCE']!=='abc')wp_send_json([],403);
+ $in=json_decode(file_get_contents('php://input'),true);
+ wp_send_json(MissionEnergie\preview_move($in,$in['room'],$in['q'],$in['answer']));
+}
 $won=isset($_SERVER['HTTP_X_WIN']);
 if(($_GET['api']??'')==='blackout'){
  require __DIR__.'/../../server/blackout.php';
@@ -42,7 +48,7 @@ if(($_GET['api']??'')==='challenges'){
  MissionEnergie\quiz_api($_SERVER['REQUEST_METHOD'],'test',$won,getenv('TEST_DB'));
 }
 if($won&&isset($_GET['api']))wp_send_json(['mailRole'=>'student','level'=>4,'finished'=>true,'ready'=>true,'counts'=>[6,6,6,6],'rooms'=>[],'solved'=>range(1,24),'name'=>'Alice','logout'=>'./','nonce'=>'abc']);
-if(isset($_GET['api']))wp_send_json(['mailRole'=>MissionEnergie\mail_role(),'level'=>0,'counts'=>[0,0,0,0],'required'=>4,'rooms'=>[[1,6,11,16,19,21]],'solved'=>[],'name'=>wp_get_current_user()->display_name,'logout'=>'./','nonce'=>'abc']);
+if(isset($_GET['api']))wp_send_json(['mailRole'=>MissionEnergie\mail_role(),'level'=>0,'counts'=>[0,0,0,0],'required'=>4,'rooms'=>MissionEnergie\ROOMS,'solved'=>[],'name'=>wp_get_current_user()->display_name,'logout'=>'./','nonce'=>'abc']);
 $path=basename(parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH));
 if(preg_match('/^index-[a-zA-Z0-9_-]+\.(js|css)$/',$path)){
  header('Content-Type: '.(str_ends_with($path,'.js')?'application/javascript':'text/css'));

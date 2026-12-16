@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { Suspense, useRef } from "react";
 import { Canvas } from "@react-three/fiber";
 import { KeyboardControls, Html } from "@react-three/drei";
 import { Physics } from "@react-three/rapier";
@@ -464,6 +464,8 @@ export function Lab({
   onNear: (id: string | null) => void;
   onExit: () => void;
 }) {
+  // Keep the label portal stable while the canvas attaches its event target.
+  const labels = useRef<HTMLDivElement>(null!);
   const [sky, floor, wall, back, base, stripe] = palettes[room] ?? ["#0c182b"];
   const vault = room === 4;
   const items = vault
@@ -480,6 +482,7 @@ export function Lab({
   return (
     <SceneError>
       <Suspense fallback={<p>Ouverture du laboratoire…</p>}>
+        <div ref={labels} style={{position:"relative",height:"100%"}}>
         <Canvas
           gl={{ antialias: false }}
           dpr={[1, 1.35]}
@@ -598,7 +601,7 @@ export function Lab({
                       solid={false}
                     />
                   ))}
-                  <Html center position={[0, 3, -7.6]} distanceFactor={10}>
+                  <Html portal={labels} center position={[0, 3, -7.6]} distanceFactor={10}>
                     <span className="tag">
                       {open
                         ? "→ " + (names[room + 1] ?? "Sortie finale")
@@ -623,7 +626,7 @@ export function Lab({
                       >
                         <Display i={i} />
                       </group>
-                      <Html center position={[x, 2.48, z]} distanceFactor={8}>
+                      <Html portal={labels} center position={[x, 2.48, z]} distanceFactor={8}>
                         <span className={"tag " + (checked[i] ? "ok" : "")}>
                           {checked[i] ? "✓ " : ""}0{i + 1} · {label}
                         </span>
@@ -655,7 +658,7 @@ export function Lab({
                     color="#64dfae"
                     solid={false}
                   />
-                  <Html center position={[-2.8, 2.55, 1.1]} distanceFactor={8}>
+                  <Html portal={labels} center position={[-2.8, 2.55, 1.1]} distanceFactor={8}>
                     <span className="tag ok">★ Défis des gagnants</span>
                   </Html>
                 </group>
@@ -677,6 +680,7 @@ export function Lab({
             </Physics>
           </KeyboardControls>
         </Canvas>
+        </div>
       </Suspense>
     </SceneError>
   );

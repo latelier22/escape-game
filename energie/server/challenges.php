@@ -95,12 +95,15 @@ function final_round(PDO $db,int $uid,array $in):array{
     if(!$submit)return ['quiz'=>['titre'=>'Épreuve finale','theme'=>'Tous les thèmes','questions'=>$questions],
         'picks'=>$picks,'signature'=>final_signature($uid,$picks),'draft'=>false];
     $result=quiz_grade($questions,$in['answers']??null);
+    if(!empty($in['preview']))return $result;
     $db->prepare('INSERT OR REPLACE INTO final_results(player,score,total) VALUES(?,?,?)')
         ->execute([$uid,$result['score'],count($questions)]);
     return $result;
 }
 function quiz_run(PDO $db,int $uid,bool $admin,array $in):array{
     $op=$in['op']??'list';
+    if(!empty($in['preview'])&&(!$admin||!in_array($op,['list','play','submit','final','final-submit'],true)))
+        throw new InvalidArgumentException('Opération indisponible en test.');
     if(in_array($op,['final','final-submit'],true))return final_round($db,$uid,$in);
     if($op==='list'){
         $query=$db->prepare("SELECT q.*,s.best FROM quizzes q LEFT JOIN scores s ON s.quiz=q.id AND s.player=?
@@ -148,6 +151,7 @@ function quiz_run(PDO $db,int $uid,bool $admin,array $in):array{
     }
     if($op==='submit'){
         $result=quiz_grade($quiz['questions'],$in['answers']??null);
+        if(!empty($in['preview']))return $result;
         $score=$result['score'];
         if($row['status']==='draft'){
             $db->prepare("UPDATE quizzes SET tested=1 WHERE id=? AND status='draft'")->execute([$id]);

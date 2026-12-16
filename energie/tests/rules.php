@@ -45,4 +45,14 @@ check(allowed($full,4,0)&&!allowed($full,4,1)&&!$full['finished'],'porte finale 
 check(state(range(1,24),[0,1,2,3,4])['finished'],'victoire après passage');
 check(count(CHOICES)===24,'24 QCM');
 foreach (range(1,24) as $q)check(validate($q,'AB')!=='' && validate($q,'E')!=='',"choix invalide $q");
+foreach(ROOMS as $room=>$row){
+    $before=array_merge(...array_slice(ROOMS,0,$room));
+    foreach($row as $id){
+        $test=preview_move(['solved'=>$before,'level'=>$room],$room,$id,CHOICES[$id]);
+        check(in_array($id,$test['solved'],true),"test Q$id");
+    }
+    $door=preview_move(['solved'=>array_merge($before,array_slice($row,0,4)),'level'=>$room],$room,0,'');
+    check($door['level']===$room+1,"passage simulé $room");
+}
+check(preview_move(['solved'=>range(1,24),'level'=>4],4,0,'')['finished'],'victoire simulée');
 echo "$ok vérifications réussies\n";

@@ -1,3 +1,4 @@
+import { LevelMap, type Stop } from "./LevelMap";
 import { Blackout } from "./Blackout";
 import { createRoot } from "react-dom/client";
 import { useEffect, useState } from "react";
@@ -51,7 +52,23 @@ function App() {
   const [night, setNight] = useState(false);
   const [challenges, showChallenges] = useState(false);
   const [mailOpen, toggleMail] = useState(false);
-  const [p, setP] = useState<Progress>();
+  const [real, setP] = useState<Progress>();
+  const [trial, simulate] = useState<Progress>();
+  const [map, showMap] = useState(false);
+  const [stop, chooseStop] = useState<Stop>();
+  const p = trial ?? real;
+  function navigateMap(open: boolean) {
+    history.replaceState(null, "", location.pathname + (open ? "#carte" : ""));
+    simulate(undefined);
+    chooseStop(undefined);
+    setPreview(false);
+    showChallenges(false);
+    toggleMail(false);
+    setNight(false);
+    setView("intro");
+    enter(real?.level ?? 0);
+    showMap(open);
+  }
   const [error, setError] = useState("");
   const [view, setView] = useState<
     "intro" | "game" | "book" | "quiz" | "crossing" | "won"
@@ -113,6 +130,8 @@ function App() {
         if (!data.rooms) throw Error();
         enter(Math.min(data.level, names.length - 1));
         setP(data);
+        if (data.mailRole === "admin" && location.hash === "#carte")
+          showMap(true);
         if (
           window.location.hash === "#blackout" &&
           (data.mailRole === "admin" ||
@@ -178,10 +197,15 @@ function App() {
     wait(true);
     say("");
     try {
-      const r = await fetch("?api=1", {
+      const r = await fetch(trial ? "?api=1&preview=1" : "?api=1", {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-WP-Nonce": p.nonce },
-        body: JSON.stringify({ room, q: id, answer }),
+        body: JSON.stringify({
+          room,
+          q: id,
+          answer,
+          ...(trial ? { solved: p.solved, level: p.level } : {}),
+        }),
       });
       if (r.status === 401 || r.status === 403) {
         setError("Session expirée. Vos validations sont conservées.");
@@ -196,7 +220,8 @@ function App() {
         say(data.error || "Réessayez.");
         return;
       }
-      setP({ ...p, ...data });
+      if (trial) simulate({ ...p, ...data });
+      else setP({ ...p, ...data });
       say(data.error);
       if (id === 0) {
         if (room + 1 < names.length) move(room + 1);
@@ -221,14 +246,59 @@ function App() {
         </section>
       </main>
     );
+  if (map && real?.mailRole === "admin")
+    return (
+      <>
+        {challenges && (
+          <Challenges
+            admin
+            preview
+            nonce={real.nonce}
+            close={() => showChallenges(false)}
+          />
+        )}
+        <LevelMap
+          rooms={real.rooms}
+          close={() => navigateMap(false)}
+          night={(target) => {
+            showMap(false);
+            chooseStop(target);
+            setNight(true);
+          }}
+          play={(n, target) => {
+            if (target === "challenges") {
+              showChallenges(true);
+              return;
+            }
+            const solved = real.rooms.slice(0, n).flat();
+            if (target === "door")
+              solved.push(...real.rooms[n].slice(0, real.required));
+            const counts = real.rooms.map(
+              (row) => row.filter((q) => solved.includes(q)).length,
+            );
+            simulate({
+              ...real,
+              solved,
+              counts,
+              level: n,
+              ready: n === 4,
+              finished: false,
+            });
+            showMap(false);
+            move(n);
+            if (typeof target === "number") ask(target);
+          }}
+        />
+      </>
+    );
   if (night)
     return (
       <Blackout
+        stop={stop}
+        map={real?.mailRole === "admin" ? () => navigateMap(true) : undefined}
         nonce={p.nonce}
         exit={() => {
-          history.replaceState(null, "", location.pathname);
-          setNight(false);
-          setView("intro");
+          navigateMap(false);
         }}
       />
     );
@@ -245,8 +315,11 @@ function App() {
   const remaining = 24 - p.solved.length;
   const testButton =
     p.mailRole === "admin" ? (
-      <button className="primary" onClick={() => move(4, true)}>
-        Tester la salle des défis →
+      <button
+        className="primary"
+        onClick={() => (trial ? navigateMap(true) : move(4, true))}
+      >
+        {trial ? "Retour à la carte" : "Tester la salle des défis →"}
       </button>
     ) : null;
   const launch = winner ? (
@@ -290,6 +363,7 @@ function App() {
     <main>
       {challenges && ((winner && vault) || p.mailRole === "admin") && (
         <Challenges
+          preview={!!trial}
           nonce={p.nonce}
           admin={p.mailRole === "admin"}
           close={() => showChallenges(false)}
@@ -299,10 +373,19 @@ function App() {
         <span className="brand">
           <b>ϟ</b> Mission Énergie
         </span>
+        {p.mailRole === "admin" && (
+          <button
+            className="lv-launch"
+            disabled={busy}
+            onClick={() => navigateMap(true)}
+          >
+            {trial ? "TEST · Retour à la carte" : "Carte des niveaux"}
+          </button>
+        )}
         {p.mailRole === "admin" && view === "intro" && (
           <button onClick={() => showChallenges(true)}>Gérer les défis</button>
         )}
-        {p.mailRole && (
+        {p.mailRole && !trial && (
           <Messages
             role={p.mailRole}
             nonce={p.nonce}
@@ -310,9 +393,12 @@ function App() {
             toggle={toggleMail}
           />
         )}
-        <span className="account">
-          {p.name} · <a href={p.logout.replaceAll("&amp;", "&")}>Déconnexion</a>
-        </span>
+        {!trial && (
+          <span className="account">
+            {p.name} ·{" "}
+            <a href={p.logout.replaceAll("&amp;", "&")}>Déconnexion</a>
+          </span>
+        )}
         {testing && (
           <button
             onClick={() => {
@@ -570,6 +656,11 @@ function App() {
                 </details>
               </>
             )}
+            {trial && view === "quiz" && (
+              <button disabled={busy} onClick={() => navigateMap(true)}>
+                Retour à la carte
+              </button>
+            )}
             {view === "quiz" && (
               <>
                 <small>
@@ -580,7 +671,9 @@ function App() {
                 <h3>{item.text}</h3>
                 {done ? (
                   <div className="success" role="status">
-                    ✓ Réponse enregistrée · {count}/6<p>{status}</p>
+                    ✓{" "}
+                    {trial ? "Réponse correcte en test" : "Réponse enregistrée"}{" "}
+                    · {count}/6<p>{status}</p>
                     <button className="primary" onClick={() => setView("game")}>
                       Retour dans la salle
                     </button>
@@ -637,12 +730,19 @@ function App() {
                 <small>MISSION ACCOMPLIE · {p.solved.length}/24</small>
                 <h2>Vous avez franchi la porte secrète !</h2>
                 <p>
-                  Les 24 réponses sont validées. Votre réussite est enregistrée
-                  sur WP0.
+                  {trial
+                    ? "Test terminé sans sauvegarde."
+                    : "Les 24 réponses sont validées. Votre réussite est enregistrée sur WP0."}
                 </p>
                 {launch}
                 {menu}
-                <a href="./">Bilan de la mission</a>
+                {trial ? (
+                  <button onClick={() => navigateMap(true)}>
+                    Retour à la carte
+                  </button>
+                ) : (
+                  <a href="./">Bilan de la mission</a>
+                )}
               </>
             )}
           </section>

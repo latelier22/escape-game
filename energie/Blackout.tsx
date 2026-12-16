@@ -1,3 +1,4 @@
+import type { Stop } from "./LevelMap";
 import { useEffect, useState } from "react";
 import { BlackoutWorld } from "./BlackoutWorld";
 import "./blackout.css";
@@ -68,7 +69,17 @@ const puzzles = [
     hint: "Multipliez la puissance reçue par le rendement exprimé en nombre décimal.",
   },
 ];
-export function Blackout({ nonce, exit }: { nonce: string; exit: () => void }) {
+export function Blackout({
+  nonce,
+  exit,
+  stop,
+  map,
+}: {
+  nonce: string;
+  exit: () => void;
+  stop?: Stop;
+  map?: () => void;
+}) {
   const [saved, save] = useState(-1),
     [stage, setStage] = useState(-1),
     [spawn, start] = useState(0);
@@ -89,6 +100,10 @@ export function Blackout({ nonce, exit }: { nonce: string; exit: () => void }) {
     show("game");
   }
   useEffect(() => {
+    if (stop) {
+      enter(stop[1]);
+      return;
+    }
     let active = true;
     fetch("?api=blackout&chapter=2", { cache: "no-store" })
       .then(async (r) => {
@@ -108,11 +123,14 @@ export function Blackout({ nonce, exit }: { nonce: string; exit: () => void }) {
     wait(true);
     fail("");
     try {
-      const r = await fetch("?api=blackout&chapter=2", {
-        method: "POST",
-        headers: { "X-WP-Nonce": nonce, "Content-Type": "application/json" },
-        body: JSON.stringify({ step: stage, answer }),
-      });
+      const r = await fetch(
+        "?api=blackout&chapter=2" + (stop ? "&preview=1" : ""),
+        {
+          method: "POST",
+          headers: { "X-WP-Nonce": nonce, "Content-Type": "application/json" },
+          body: JSON.stringify({ step: stage, answer }),
+        },
+      );
       const data = await r.json();
       if (!r.ok) throw Error(data.error);
       save(data.stage);
@@ -159,6 +177,7 @@ export function Blackout({ nonce, exit }: { nonce: string; exit: () => void }) {
           key={world}
           stage={stage}
           spawn={spawn}
+          distance={stop && spawn === stop[1] ? stop[2] : undefined}
           paused={panel !== "game" || busy}
           lit={lit}
           report={(zone, near) => report({ zone, near })}
@@ -169,6 +188,11 @@ export function Blackout({ nonce, exit }: { nonce: string; exit: () => void }) {
           02 <span> / </span> BLACKOUT
         </strong>
         {stage >= 0 && <span>{zones[loc.zone]}</span>}
+        {map && (
+          <button disabled={busy} onClick={map}>
+            {stop ? "TEST · Retour à la carte" : "Carte des niveaux"}
+          </button>
+        )}
         <button disabled={busy} onClick={exit}>
           Retour à l’accueil
         </button>
@@ -276,8 +300,10 @@ export function Blackout({ nonce, exit }: { nonce: string; exit: () => void }) {
               <>
                 <h2>Le barrage reprend vie !</h2>
                 <p>
-                  La turbine fournit 40 kW au réseau. Les deux chapitres sont
-                  terminés et vos six objectifs sont enregistrés sur WP0.
+                  La turbine fournit 40 kW au réseau.{" "}
+                  {stop
+                    ? "Test terminé sans sauvegarde."
+                    : "Les deux chapitres sont terminés et vos six objectifs sont enregistrés sur WP0."}
                 </p>
                 <button onClick={exit}>Retour à l’accueil</button>
                 <button onClick={() => enter(3)}>Rejouer le chapitre 2</button>
@@ -289,7 +315,12 @@ export function Blackout({ nonce, exit }: { nonce: string; exit: () => void }) {
                   Le relais peut transmettre pendant six heures. L’alimentation
                   et la liaison radio sont rétablies.
                 </p>
-                <p>Chapitre 1 terminé · 3/3 objectifs enregistrés sur WP0.</p>
+                <p>
+                  Chapitre 1 terminé ·{" "}
+                  {stop
+                    ? "Test sans sauvegarde"
+                    : "3/3 objectifs enregistrés sur WP0."}
+                </p>
                 <button onClick={() => enter(3)}>
                   Chapitre 2 · Le barrage →
                 </button>

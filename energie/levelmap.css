@@ -1,0 +1,87 @@
+.levels {
+  background: linear-gradient(130deg, #071f25, #104940);
+  color: #e8fff8;
+  height: 100dvh;
+  overflow: auto;
+}
+.lv-wrap {
+  width: min(1100px, 94%);
+  margin: auto;
+  padding: 22px 0 42px;
+}
+.levels h1 {
+  font-size: clamp(34px, 5vw, 58px);
+  margin: 18px 0 6px;
+}
+.lv-head,
+.lv-stop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.lv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 390px), 1fr));
+  gap: 22px;
+  margin-top: 24px;
+}
+.levels article {
+  padding: 10px 14px;
+  background: #ffffff0b;
+  border-left: 3px solid #6ccaba;
+  border-radius: 4px 12px 12px 4px;
+  margin: 10px 0;
+}
+.levels h2 {
+  font-size: 23px;
+}
+.levels small {
+  color: #ffce73;
+  text-transform: uppercase;
+}
+.levels button {
+  color: #e2fff7;
+  background: #1a4950;
+  border-color: #427070;
+  font-size: 14px;
+  padding: 8px 10px;
+}
+.levels button:hover:enabled,
+.levels button:focus-visible,
+header .lv-launch {
+  background: #ffcb6b;
+  color: #113238;
+}
+.levels .lv-link,
+.levels .lv-stop {
+  border: 0;
+  background: transparent;
+  padding: 9px 5px;
+  text-align: left;
+}
+.levels .lv-link {
+  display: block;
+  font-size: 16px;
+}
+.lv-q {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+  margin-top: 6px;
+}
+.lv-q button {
+  padding: 8px 0;
+}
+.lv-stop {
+  width: 100%;
+  margin-top: 4px;
+}
+.lv-stop span {
+  font-size: 11px;
+  opacity: 0.8;
+}
+.lv-stop b {
+  margin-left: auto;
+}

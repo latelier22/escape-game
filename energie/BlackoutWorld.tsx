@@ -374,14 +374,20 @@ function walkable(x: number, d: number, power: boolean) {
 type Props = {
   stage: number;
   spawn: number;
+  distance?: number;
   paused: boolean;
   lit: boolean;
   report: (zone: number, near: boolean) => void;
 };
-function Walk({ stage, spawn, paused, lit, report }: Props) {
+function Walk({ stage, spawn, distance, paused, lit, report }: Props) {
   const { camera, gl } = useThree();
   const keys = useMemo(() => new Set<string>(), []);
-  const pos = useRef({ x: 0, d: checkpoints[spawn], yaw: 0, pitch: -0.12 });
+  const pos = useRef({
+    x: 0,
+    d: distance ?? checkpoints[spawn],
+    yaw: 0,
+    pitch: -0.12,
+  });
   const beam = useRef<SpotLight>(null),
     door = useRef<Mesh>(null);
   const last = useRef("");
