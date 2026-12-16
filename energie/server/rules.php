@@ -66,9 +66,12 @@ function state(array $solved, array $passes):array {
     $counts = array_map(static fn($row) => count(array_intersect($row,$solved)), ROOMS);
     $level = 0;
     while ($level < count(ROOMS) && $counts[$level] >= REQUIRED && in_array($level,$passes,true)) ++$level;
-    return ['solved'=>$solved,'rooms'=>ROOMS,'required'=>REQUIRED,'counts'=>$counts,'level'=>$level];
+    $ready = $level===count(ROOMS) && !array_diff(range(1,24),$solved);
+    $finished = $ready && in_array(count(ROOMS),$passes,true);
+    return ['ready'=>$ready,'finished'=>$finished,'solved'=>$solved,'rooms'=>ROOMS,'required'=>REQUIRED,'counts'=>$counts,'level'=>$level];
 }
 function allowed(array $state,int $room,int $q):bool {
+    if ($room===count(ROOMS)) return $q===0 && $state['ready'];
     if (!isset(ROOMS[$room]) || $room > $state['level']) return false;
     return $q===0 ? $state['counts'][$room]>=REQUIRED : in_array($q,ROOMS[$room],true);
 }

@@ -123,6 +123,7 @@ function Avatar({
   );
 }
 function Player({
+  autoBalance = true,
   items,
   blocked,
   onNear,
@@ -134,6 +135,7 @@ function Player({
   onNear: (id: string | null) => void;
   onExit: () => void;
   unlocked: boolean;
+  autoBalance?: boolean;
 }) {
   const body = useRef<React.ComponentRef<typeof Ecctrl>>(null);
   const [, getKeys] = useKeyboardControls();
@@ -164,6 +166,7 @@ function Player({
   });
   return (
     <Ecctrl
+      autoBalance={autoBalance}
       ref={body}
       position={[0, 2, 3]}
       disableControl={blocked}

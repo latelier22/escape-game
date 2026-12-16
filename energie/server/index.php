@@ -26,7 +26,7 @@ $progress=static function()use($user,$prefix){
     $solved=[];
     foreach(range(1,24) as $q)if(get_user_meta($user,$prefix.$q,true)==='1')$solved[]=$q;
     $passes=[];
-    foreach(array_keys(ROOMS) as $i)if(get_user_meta($user,$prefix.'door_'.$i,true)==='1')$passes[]=$i;
+    foreach(range(0,count(ROOMS)) as $i)if(get_user_meta($user,$prefix.'door_'.$i,true)==='1')$passes[]=$i;
     return state($solved,$passes);
 };
 $method=$_SERVER['REQUEST_METHOD'];

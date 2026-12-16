@@ -7,6 +7,8 @@ import "./style.css";
 type Progress = {
   rooms: number[][];
   level: number;
+  ready: boolean;
+  finished: boolean;
   counts: number[];
   required: number;
   solved: number[];
@@ -50,6 +52,14 @@ function App() {
   const [near, locate] = useState<string | null>(null);
   const [spawn, reset] = useState(0);
   const [room, enter] = useState(0);
+  const vault = room === 4;
+  const [unsealed, unlock] = useState(false);
+  const gate = vault && near === "gate";
+  function interact() {
+    if (gate && p?.ready && !unsealed) unlock(true);
+    else if (nearby >= 0) visit(nearby);
+    else setView("book");
+  }
   const [q, setQ] = useState(1);
   const [value, setValue] = useState("");
   const [feedback, say] = useState("");
@@ -72,6 +82,7 @@ function App() {
     ask(p.rooms[room][i]);
   }
   function move(n: number) {
+    unlock(false);
     locate(null);
     say("");
     reset((x) => x + 1);
@@ -110,12 +121,12 @@ function App() {
       )
         e.preventDefault();
       else return;
-      if (e.code === "KeyE" && nearby >= 0) visit(nearby);
+      if (e.code === "KeyE" && (gate || nearby >= 0)) interact();
       if (e.code === "KeyI") setView("book");
     }
     window.addEventListener("keydown", handle);
     return () => window.removeEventListener("keydown", handle);
-  }, [busy, p, view, nearby, error, room]);
+  }, [busy, p, view, nearby, error, room, gate, unsealed]);
   async function send(e: React.FormEvent) {
     e.preventDefault();
     if (!value.trim()) return;
@@ -170,8 +181,8 @@ function App() {
         </section>
       </main>
     );
-  const open = count >= p.required;
-  const checks = p.rooms[room].map((n) => p.solved.includes(n));
+  const open = vault ? p.ready && unsealed : count >= p.required;
+  const checks = (p.rooms[room] ?? []).map((n) => p.solved.includes(n));
   const next = names[room + 1] ?? "Sortie finale";
   const status = open
     ? "Porte ouverte → " + next
@@ -180,6 +191,14 @@ function App() {
       " réponse" +
       (p.required - count === 1 ? "" : "s") +
       " avant ouverture";
+  const remaining = 24 - p.solved.length;
+  const finalPrompt = open
+    ? "Traversez la dernière porte"
+    : gate
+      ? p.ready
+        ? "E · Ouvrir la porte secrète"
+        : "Porte verrouillée · Voir les réponses manquantes"
+      : "Cherchez la porte secrète · Indice dans le carnet (I)";
   const menu = (
     <div className="list">
       {names.map((name, i) => (
@@ -188,7 +207,11 @@ function App() {
           <strong>
             {i > p.level
               ? "Verrouillée"
-              : p.counts[i] + "/6 " + (i < p.level ? "✓" : "↗")}
+              : i === 4
+                ? p.finished
+                  ? "✓"
+                  : p.solved.length + "/24"
+                : p.counts[i] + "/6 " + (i < p.level ? "✓" : "↗")}
           </strong>
         </button>
       ))}
@@ -223,19 +246,16 @@ function App() {
               postes avec une question chacun.
             </p>
             <p>
-              <b>Quatre bonnes réponses sur six ouvrent la porte.</b>{" "}
-              Traversez-la pour entrer dans la salle suivante. Les deux autres
-              questions sont facultatives.
+              <b>Quatre bonnes réponses sur six ouvrent la porte.</b> Vous
+              pouvez compléter les autres postes plus tard. Après les quatre
+              salles, trouvez la porte secrète. Il faut 24 bonnes réponses sur
+              24 pour l’ouvrir.
             </p>
             <p>
               45 à 60 min · Équipes de 2 à 4 · Calculatrice, feuille et crayon
             </p>
             <button className="primary" onClick={() => move(room)}>
-              {p.level === 4
-                ? "Revoir"
-                : p.solved.length
-                  ? "Reprendre"
-                  : "Entrer"}{" "}
+              {p.finished ? "Revoir" : p.solved.length ? "Reprendre" : "Entrer"}{" "}
               · {names[room]} ↗
             </button>
             <p className="note">
@@ -245,7 +265,7 @@ function App() {
           </section>
           <div className="map">
             <small>
-              {p.level === 4 ? "MISSION ACCOMPLIE" : "PARCOURS"} ·{" "}
+              {p.finished ? "MISSION ACCOMPLIE" : "PARCOURS"} ·{" "}
               {p.solved.length}/24
             </small>
             {menu}
@@ -254,6 +274,7 @@ function App() {
       ) : (
         <div className="field">
           <Lab
+            ready={p.ready}
             spawn={spawn}
             room={room}
             checked={checks}
@@ -263,29 +284,47 @@ function App() {
             onExit={() => void save(0, "")}
           />
           <div className="hud">
-            <small>
-              SALLE {room + 1}/4 · {count}/6
-            </small>
-            <h3>{names[room]}</h3>
-            <div className="dots">
-              {checks.map((v, i) => (
-                <b key={i} className={v ? "ok" : ""}>
-                  {v ? "✓" : i + 1}
-                </b>
-              ))}
-            </div>
-            <span>{status}</span>
+            {vault ? (
+              <>
+                <small>ÉPREUVE FINALE · {p.solved.length}/24</small>
+                <h3>{names[room]}</h3>
+                <span>
+                  {remaining
+                    ? remaining +
+                      " réponse" +
+                      (remaining > 1 ? "s" : "") +
+                      " à compléter"
+                    : open
+                      ? "Porte ouverte"
+                      : "Énergie complète"}
+                </span>
+              </>
+            ) : (
+              <>
+                <small>
+                  SALLE {room + 1}/4 · {count}/6
+                </small>
+                <h3>{names[room]}</h3>
+                <div className="dots">
+                  {checks.map((v, i) => (
+                    <b key={i} className={v ? "ok" : ""}>
+                      {v ? "✓" : i + 1}
+                    </b>
+                  ))}
+                </div>
+                <span>{status}</span>
+              </>
+            )}
           </div>
           {view === "game" && (
-            <button
-              className="prompt"
-              onClick={() => (nearby >= 0 ? visit(nearby) : setView("book"))}
-            >
-              {nearby >= 0
-                ? "E · " + stations[nearby].title
-                : open
-                  ? "Traversez la porte éclairée"
-                  : "Approchez-vous d’un poste ou ouvrez le carnet · I"}
+            <button className="prompt" onClick={interact}>
+              {vault
+                ? finalPrompt
+                : nearby >= 0
+                  ? "E · " + stations[nearby].title
+                  : open
+                    ? "Traversez la porte éclairée"
+                    : "Approchez-vous d’un poste ou ouvrez le carnet · I"}
             </button>
           )}
           <footer>
@@ -308,7 +347,27 @@ function App() {
               </button>
             )}
             {view === "crossing" && <h2>{next}…</h2>}
-            {view === "book" && (
+            {view === "book" && vault && (
+              <>
+                <small>DERNIÈRE PORTE · {p.solved.length}/24</small>
+                <h2>
+                  {remaining ? "Complétez les salles" : "Trouvez la sortie"}
+                </h2>
+                <p>
+                  Les quatre portes s’ouvrent avec 4/6. La dernière exige les 24
+                  bonnes réponses. Choisissez une salle pour y retourner.
+                </p>
+                {menu}
+                <details>
+                  <summary>Indice pour la dernière porte</summary>
+                  <p>
+                    Le cœur lumineux cache un passage. Contournez-le et examinez
+                    le mur du fond. Approchez-vous du cadre et appuyez sur E.
+                  </p>
+                </details>
+              </>
+            )}
+            {view === "book" && !vault && (
               <>
                 <small>
                   SALLE {room + 1}/4 · {count}/6
@@ -323,6 +382,11 @@ function App() {
                     </button>
                   ))}
                 </div>
+                {p.level === 4 && (
+                  <button className="primary" onClick={() => move(4)}>
+                    Retour au cœur du complexe →
+                  </button>
+                )}
                 <Sheet />
                 <details>
                   <summary>
@@ -409,10 +473,10 @@ function App() {
             {view === "won" && (
               <>
                 <small>MISSION ACCOMPLIE · {p.solved.length}/24</small>
-                <h2>Les quatre salles sont alimentées !</h2>
+                <h2>Vous avez franchi la porte secrète !</h2>
                 <p>
-                  Votre réussite est enregistrée. Vous pouvez revenir compléter
-                  les questions facultatives.
+                  Les 24 réponses sont validées. Votre réussite est enregistrée
+                  sur WP0.
                 </p>
                 {menu}
                 <a href="./">Bilan de la mission</a>

@@ -40,4 +40,13 @@ foreach([[3,'Pour avoir plus de puissance'],[3,'Elle stocke'],[4,'1'],[4,'10 kWh
     check(validate($q,$a)!=='',"refus $q $a");
 foreach([[3,'Stocker le jour pour restituer la nuit'],[7,'U'],[11,'2 kWh, la tension double'],[15,'froid et vent de face'],[19,'Non, il y a des pertes'],[20,"50 000 J"],[23,'Non, en roue libre sans génératrice active, la batterie ne se recharge pas par ce mécanisme']] as [$q,$a])
     check(validate($q,$a)==='',"variante $q $a");
+foreach(range(1,24) as $missing){
+    $partial=array_values(array_diff(range(1,24),[$missing]));
+    $partial[]=$partial[0];
+    check(!allowed(state($partial,[0,1,2,3]),4,0),"sortie bloquée sans Q$missing");
+}
+check(!allowed(state(range(1,24),[0,1,2]),4,0),'quatrième passage obligatoire');
+$full=state(range(1,24),[0,1,2,3]);
+check(allowed($full,4,0)&&!allowed($full,4,1)&&!$full['finished'],'porte finale accessible');
+check(state(range(1,24),[0,1,2,3,4])['finished'],'victoire après passage');
 echo "$ok vérifications réussies\n";
