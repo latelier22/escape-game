@@ -243,7 +243,8 @@ function App() {
             </h1>
             <p>
               Rétablissez l’alimentation du complexe. Chaque salle contient six
-              postes avec une question chacun.
+              postes avec une question chacun. Sélectionnez une réponse parmi
+              quatre, puis validez.
             </p>
             <p>
               <b>Quatre bonnes réponses sur six ouvrent la porte.</b> Vous
@@ -399,12 +400,8 @@ function App() {
             {view === "quiz" && (
               <>
                 <small>
-                  {names[room]} · Poste {station + 1}/6 ·{" "}
-                  {item.options
-                    ? "QCM · un choix"
-                    : item.unit
-                      ? "Calcul avec unité"
-                      : "Réponse courte"}
+                  {names[room]} · Poste {station + 1}/6 · QCM · une seule bonne
+                  réponse
                 </small>
                 <h2>{stations[station].title}</h2>
                 <h3>{item.text}</h3>
@@ -417,43 +414,26 @@ function App() {
                   </div>
                 ) : (
                   <form onSubmit={send}>
-                    {item.options ? (
-                      <div className="options">
-                        {item.options.map((o, i) => {
-                          const letter = "ABCD"[i];
-                          return (
-                            <button
-                              type="button"
-                              disabled={busy}
-                              aria-pressed={value === letter}
-                              key={i}
-                              onClick={() => {
-                                setValue(letter);
-                                say("");
-                              }}
-                            >
-                              <b>{letter}</b>
-                              {o}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <input
-                        autoFocus
-                        required
-                        aria-label="Votre réponse"
-                        autoComplete="off"
-                        maxLength={350}
-                        value={value}
-                        onChange={(e) => setValue(e.target.value)}
-                        placeholder={
-                          item.unit
-                            ? "Résultat en " + item.unit
-                            : "Votre réponse en quelques mots…"
-                        }
-                      />
-                    )}
+                    <div className="options">
+                      {item.options.map((o, i) => {
+                        const letter = "ABCD"[i];
+                        return (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            aria-pressed={value === letter}
+                            key={i}
+                            onClick={() => {
+                              setValue(letter);
+                              say("");
+                            }}
+                          >
+                            <b>{letter}</b>
+                            {o}
+                          </button>
+                        );
+                      })}
+                    </div>
                     <p role="status">{feedback}</p>
                     <button
                       className="primary"

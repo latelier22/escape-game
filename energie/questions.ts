@@ -1,19 +1,7 @@
-export type Question = {
-  text: string;
-  hint: string;
-  options?: string[];
-  unit?: string;
-};
-function q(text: string, hint: string, ...options: string[]): Question {
-  return { text, hint, options: options.length ? options : undefined };
-}
-function calc(
-  text: string,
-  unit: string,
-
-  hint: string,
-): Question {
-  return { text, unit, hint };
+type Options = [string, string, string, string];
+export type Question = { text: string; hint: string; options: Options };
+function q(text: string, hint: string, ...options: Options): Question {
+  return { text, hint, options };
 }
 export type Station = {
   id: string;
@@ -50,11 +38,18 @@ export const stations: Station[] = [
       q(
         "Pourquoi une batterie peut-elle être utile pour alimenter un éclairage la nuit à partir de panneaux photovoltaïques ?",
         "La production et l’utilisation peuvent avoir lieu à des moments différents.",
+        "Elle augmente la puissance des panneaux pendant la nuit.",
+        "Elle transforme directement la lumière en courant alternatif.",
+        "Elle stocke de l’énergie le jour et la restitue la nuit.",
+        "Elle supprime les pertes électriques des panneaux.",
       ),
-      calc(
+      q(
         "Pendant une période donnée, les panneaux délivrent une puissance électrique constante de 200 W durant 5 h. Quelle énergie électrique produisent-ils en kWh ? On néglige les pertes après les panneaux.",
-        "kWh",
         "Calculez d’abord l’énergie en Wh, puis convertissez en kWh.",
+        "1 kWh",
+        "0,04 kWh",
+        "0,2 kWh",
+        "1 000 kWh",
       ),
     ],
   },
@@ -84,11 +79,18 @@ export const stations: Station[] = [
       q(
         "Un élève affirme « Une batterie de 50 Ah contient forcément plus d’énergie qu’une batterie de 30 Ah. » Quelle donnée manque pour pouvoir comparer ?",
         "Utilisez la relation E ≈ U × Q.",
+        "La durée de la dernière recharge.",
+        "La masse de chaque batterie.",
+        "Le courant maximal de décharge.",
+        "La tension nominale de chaque batterie.",
       ),
-      calc(
+      q(
         "Une batterie a une tension nominale de 12 V et une capacité de 50 Ah. Estimez l’énergie nominale stockée en Wh.",
-        "Wh",
         "Multipliez la tension nominale par la capacité en Ah.",
+        "60 Wh",
+        "600 Wh",
+        "6 000 Wh",
+        "62 Wh",
       ),
     ],
   },
@@ -116,13 +118,20 @@ export const stations: Station[] = [
         "12 V et 5 Ah.",
       ),
       q(
-        "Deux modules identiques stockent chacun 1 kWh. On les monte en série. L’ensemble stocke-t-il nominalement 1 kWh ou 2 kWh ? Justifiez brièvement.",
+        "Deux modules identiques stockent chacun 1 kWh. On les monte en série. Quelle proposition donne à la fois la bonne énergie totale et la bonne explication ?",
         "Ne confondez pas la capacité en Ah et l’énergie en kWh.",
+        "1 kWh, car la capacité en Ah reste identique.",
+        "2 kWh, car les tensions s’ajoutent et la capacité en Ah reste identique.",
+        "2 kWh, car la capacité en Ah double et la tension reste identique.",
+        "4 kWh, car la tension et la capacité en Ah doublent.",
       ),
-      calc(
+      q(
         "Huit modules de 48 V sont montés en série. Calculez la tension nominale totale en V.",
-        "V",
         "Additionnez huit fois la tension d’un module.",
+        "48 V",
+        "56 V",
+        "192 V",
+        "384 V",
       ),
     ],
   },
@@ -150,13 +159,20 @@ export const stations: Station[] = [
         "Énergie thermique vers énergie nucléaire.",
       ),
       q(
-        "Citez deux facteurs qui peuvent réduire l’autonomie réelle par rapport à une estimation faite dans des conditions favorables.",
+        "Quel couple de facteurs réduit l’autonomie réelle d’un véhicule électrique ?",
         "Pensez à la conduite, à la température et aux équipements utilisés.",
+        "Une vitesse élevée et un fort vent de face.",
+        "Une vitesse modérée et une longue descente.",
+        "Une charge allégée et un vent arrière.",
+        "Une conduite souple et une réduction du chauffage.",
       ),
-      calc(
+      q(
         "Le véhicule dispose de 60 kWh utilisables. Sa consommation moyenne vaut 20 kWh/100 km. Calculez son autonomie théorique, sans réserve supplémentaire.",
-        "km",
         "Combien de trajets de 100 km peut-on alimenter avec 60 kWh ?",
+        "120 km",
+        "200 km",
+        "300 km",
+        "600 km",
       ),
     ],
   },
@@ -184,13 +200,20 @@ export const stations: Station[] = [
         "Roues → machine génératrice → convertisseur → batterie.",
       ),
       q(
-        "Le freinage régénératif permet-il de récupérer toute l’énergie cinétique initiale d’une voiture réelle ? Justifiez.",
+        "Le freinage régénératif permet-il de récupérer toute l’énergie cinétique initiale d’une voiture réelle ?",
         "Pensez aux frottements et aux échauffements.",
+        "Oui, car la machine électrique peut inverser son fonctionnement.",
+        "Oui, dès que la batterie peut accepter la recharge.",
+        "Non, car une partie de l’énergie est dissipée par les frottements et les échauffements.",
+        "Non, car une machine électrique ne peut pas produire de courant en freinant.",
       ),
-      calc(
+      q(
         "Un véhicule de masse 1 000 kg roule à 10 m/s. Calculez son énergie cinétique en J avant le freinage.",
-        "J",
         "La vitesse doit être élevée au carré dans Ec = 0,5 × m × v².",
+        "5 000 J",
+        "10 000 J",
+        "100 000 J",
+        "50 000 J",
       ),
     ],
   },
@@ -218,13 +241,20 @@ export const stations: Station[] = [
         "L’énergie nucléaire des roues.",
       ),
       q(
-        "Sur une descente idéale, une voiture roule en roue libre, sans couple générateur. La seule présence de la descente garantit-elle une recharge ? Justifiez en une phrase.",
+        "Une voiture descend en roue libre, sans couple générateur. La descente garantit-elle une recharge de la batterie ?",
         "Pour produire de l’électricité, la machine doit prélever de l’énergie mécanique.",
+        "Oui, car la perte d’altitude recharge directement la batterie.",
+        "Non, car sans couple générateur la machine ne prélève pas d’énergie mécanique pour la recharge.",
+        "Oui, car la rotation des roues suffit à garantir une recharge.",
+        "Non, car la récupération exige toujours une baisse de vitesse.",
       ),
-      calc(
+      q(
         "Lors d’un autre freinage, 200 kJ sont disponibles à l’entrée de la chaîne de récupération. Son rendement global, jusqu’au stockage dans la batterie, est de 80 %. Calculez l’énergie effectivement stockée en kJ.",
-        "kJ",
         "Multipliez l’énergie disponible par 0,80.",
+        "160 kJ",
+        "40 kJ",
+        "180 kJ",
+        "250 kJ",
       ),
     ],
   },

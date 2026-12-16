@@ -6,7 +6,7 @@ Le laboratoire des mobilités, la halle des turbines, la terrasse solaire et la 
 
 La touche E ouvre un poste proche. Le carnet (I) donne aussi accès aux questions de la salle, aux salles déjà atteintes et au retour à l’entrée si le personnage est coincé. Les deux postes laissés en attente restent obligatoires pour la victoire finale.
 
-Les réponses libres utilisent des groupes d’expressions et des variantes, sans analyse linguistique complète. En cas de refus, reformuler en indiquant explicitement les notions physiques et les liens de cause à effet. Ne pas utiliser cette correction automatique seule pour une évaluation sommative.
+Les 24 questions proposent chacune quatre choix et une seule bonne réponse. Les six calculs présentent quatre résultats avec unités. Les solutions restent côté serveur.
 
 ## Sauvegarde et nouveaux niveaux
 
@@ -16,4 +16,4 @@ Le serveur charge WordPress à partir du dossier racine de WP0. L’identité pr
 
 À la racine du dépôt, exécuter `pnpm install --frozen-lockfile`, `php energie/tests/rules.php`, puis `pnpm build:energie` et `sudo bash energie/deploy.sh`. Le script installe uniquement la mission STI2D, bascule le lien `/var/www/mission-energie/current` entre les versions et conserve les releases. Le lien `/home/debian/wp0/mission-energie` pointe sur `current/www`. Ne pas publier directement le répertoire de développement. Le parcours SNT conserve sa compilation et son déploiement indépendants.
 
-Le contenu reprend le questionnaire et les critères de validation fournis par l’enseignant. Les six réponses ouvertes peuvent être affinées dans `server/rules.php` avec des exemples anonymisés et les tests associés.
+Le contenu reprend le questionnaire et les critères de validation fournis par l’enseignant.
