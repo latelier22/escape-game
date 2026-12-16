@@ -85,3 +85,8 @@ header .lv-launch {
 .lv-stop b {
   margin-left: auto;
 }
+
+.lv-sessions{padding:12px;background:#ffffff0b;border:1px solid #61beaa;border-radius:12px;margin:12px 0 22px}.lv-sessions label{display:grid;grid-template-columns:100px 1fr;gap:8px;margin:8px 0;align-items:center}.lv-sessions input,.lv-sessions select{padding:8px;border-radius:6px;max-width:100%}.lv-sessions article{font-size:13px;margin:6px 0}.lv-sessions h2{margin:4px 0}
+.lv-sessions select,.lv-sessions input{color:#103337;background:white;min-width:0}
+.levels [aria-pressed=true]{background:white;color:#103337}
+.levels article button{margin:3px}

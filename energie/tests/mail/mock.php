@@ -38,6 +38,12 @@ if(($_GET['api']??'')==='1'&&isset($_GET['preview'])){
  $in=json_decode(file_get_contents('php://input'),true);
  wp_send_json(MissionEnergie\preview_move($in,$in['room'],$in['q'],$in['answer']));
 }
+if(($_GET['api']??'')==='sessions'){
+ require __DIR__.'/../../server/sessions.php';
+ $roster=MissionEnergie\mail_contacts();
+ foreach($roster as &$c){$c['classId']=10;$c['group']='STI2D';}
+ MissionEnergie\world_api($_SERVER['REQUEST_METHOD'],'test',getenv('TEST_DB'),$roster);
+}
 $won=isset($_SERVER['HTTP_X_WIN']);
 if(($_GET['api']??'')==='blackout'){
  require __DIR__.'/../../server/blackout.php';

@@ -1,3 +1,4 @@
+import { Sessions } from "./SessionAdmin";
 import { LevelMap, type Stop } from "./LevelMap";
 import { Blackout } from "./Blackout";
 import { createRoot } from "react-dom/client";
@@ -49,6 +50,7 @@ function Sheet() {
   );
 }
 function App() {
+  const [lobby, setLobby] = useState(location.hash === "#salons");
   const [night, setNight] = useState(false);
   const [challenges, showChallenges] = useState(false);
   const [mailOpen, toggleMail] = useState(false);
@@ -246,6 +248,17 @@ function App() {
         </section>
       </main>
     );
+  if (lobby && p.mailRole)
+    return (
+      <Sessions
+        nonce={p.nonce}
+        admin={p.mailRole === "admin"}
+        close={() => {
+          history.replaceState(null, "", location.pathname);
+          setLobby(false);
+        }}
+      />
+    );
   if (map && real?.mailRole === "admin")
     return (
       <>
@@ -258,6 +271,10 @@ function App() {
           />
         )}
         <LevelMap
+          salons={() => {
+            navigateMap(false);
+            setLobby(true);
+          }}
           rooms={real.rooms}
           close={() => navigateMap(false)}
           night={(target) => {
@@ -419,6 +436,17 @@ function App() {
       {view === "intro" ? (
         <div className="splash">
           <section>
+            {p.mailRole && (
+              <button
+                className="night-launch"
+                onClick={() => {
+                  history.replaceState(null, "", "#salons");
+                  setLobby(true);
+                }}
+              >
+                Salons de classe · Multijoueur →
+              </button>
+            )}
             <small>STI2D · PREMIÈRE & TERMINALE</small>
             {p.finished && (
               <>

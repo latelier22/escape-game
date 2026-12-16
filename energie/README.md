@@ -59,3 +59,11 @@ Depuis le bandeau **Carte des niveaux** ou https://wp0.latelier22.fr/mission-ene
 Les onze points de départ de Blackout simulent les objets et objectifs nécessaires. **TEST · Retour à la carte** abandonne l’essai. La carte ne rejoue aucune ancienne réponse sur le serveur. Les écritures de simulation utilisent la vérification admin0 et le nonce WordPress, et renvoient le résultat sans mise à jour des acquis. Le parcours normal reste accessible par **Retour à l’accueil**.
 
 Test isolé depuis la racine, après compilation : `CHROMIUM_PATH=/usr/bin/chromium bash energie/tests/mail/run.sh map.cjs`.
+
+## Salons de classe · Blackout
+
+Connecté à WP0, ouvrir **Salons de classe** depuis l’accueil ou https://wp0.latelier22.fr/mission-energie/#salons. Admin0 retrouve aussi ce bouton sur la carte. Choisir la classe, le thème et le niveau, puis ajuster la liste. La recherche permet de cocher des élèves d’autres classes. **Ouvrir le salon** enregistre les inscriptions sélectionnées. Plusieurs salons peuvent coexister. **Inscriptions** modifie le groupe. **Terminer** ferme le salon pour tous. Les élèves doivent actualiser la liste pour voir une nouvelle invitation.
+
+Chaque participant choisit une combinaison parmi six couleurs, enregistrée dans le profil WP0. Les élèves inscrits peuvent rejoindre ces deux chapitres indépendamment de la mission solo. Le parcours de chaque salon commence dans le hall. Chaque thème (Énergie ou Numérique) propose cinq QCM par difficulté (Découverte, Intermédiaire, Avancé), en plus de la lampe à récupérer. Chaque bonne réponse est personnelle. Le professeur peut rejoindre avec sa propre progression.
+
+Le serveur conserve les inscriptions et la progression dans shared/world.sqlite. Les positions des participants sont échangées par requêtes successives espacées de 1,1 s en premier plan. La scène ne représente que les participants du même salon et chapitre. Après 10 s sans mise à jour, la présence disparaît de la liste. Les avatars ne bloquent pas le déplacement. Le jeu solo et la carte de test ne partagent pas leurs positions. Le test local de deux navigateurs utilise la base temporaire du simulateur avec CHROMIUM_PATH=/usr/bin/chromium bash energie/tests/mail/run.sh salons.cjs.

@@ -18,11 +18,13 @@ export const stops = [
 export type Stop = (typeof stops)[number];
 
 export function LevelMap({
+  salons,
   rooms,
   play,
   night,
   close,
 }: {
+  salons: () => void;
   rooms: number[][];
   play: (room: number, target?: number | "door" | "challenges") => void;
   night: (stop: Stop) => void;
@@ -33,6 +35,7 @@ export function LevelMap({
       <div className="lv-wrap">
         <div className="lv-head">
           <small>ADMIN0 · ESPACE DE TEST</small>
+          <button onClick={salons}>Salons de classe</button>
           <button onClick={close}>Retour à l’accueil</button>
         </div>
         <h1>Carte des niveaux</h1>

@@ -1,3 +1,5 @@
+import { suits } from "./salon";
+import { Group } from "three";
 import { useEffect, useLayoutEffect, useRef, useMemo } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { InstancedMesh, Object3D, Color, SpotLight, Mesh } from "three";
@@ -371,7 +373,63 @@ function walkable(x: number, d: number, power: boolean) {
     )
   );
 }
+export type Peer = {
+  x: number;
+  y: number;
+  z: number;
+  avatar: number;
+  nick: string;
+  uid: number;
+};
+function Visitor({ peer: p }: { peer: Peer }) {
+  const ref = useRef<Group>(null);
+  useFrame(({ camera }, dt) => {
+    const g = ref.current!;
+    const a = 1 - Math.exp(-dt * 5);
+    g.position.x += (p.x - g.position.x) * a;
+    g.position.y += (p.y - g.position.y) * a;
+    g.position.z += (p.z - g.position.z) * a;
+    g.visible = camera.position.distanceTo(g.position) > 0.95;
+    g.rotation.y = Math.atan2(
+      camera.position.x - g.position.x,
+      camera.position.z - g.position.z,
+    );
+  });
+  const origin = useRef<[number, number, number]>([p.x, p.y, p.z]);
+  const color = suits[p.avatar];
+  return (
+    <group ref={ref} position={origin.current}>
+      <mesh position={[0, 0.88, 0]}>
+        <capsuleGeometry args={[0.27, 0.48, 5, 9]} />
+        <meshStandardMaterial color={color} />
+      </mesh>
+      <mesh position={[0, 1.58, 0]}>
+        <sphereGeometry args={[0.31, 14, 9]} />
+        <meshStandardMaterial color={color} />
+      </mesh>
+      <mesh position={[0, 1.6, 0.18]} scale={[1, 0.55, 0.68]}>
+        <sphereGeometry args={[0.28, 12, 8]} />
+        <meshStandardMaterial color="#102533" />
+      </mesh>
+      {[-1, 1].map((n) => (
+        <group key={n}>
+          <mesh position={[n * 0.15, 0.28, 0]}>
+            <capsuleGeometry args={[0.106, 0.35, 4, 8]} />
+            <meshStandardMaterial color="#203845" />
+          </mesh>
+          <mesh position={[n * 0.34, 0.93, 0]}>
+            <capsuleGeometry args={[0.09, 0.34, 4, 8]} />
+            <meshStandardMaterial color={color} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
 type Props = {
+  offset: number;
+  peers: Peer[];
+  position: { current: { x: number; y: number; z: number } };
   stage: number;
   spawn: number;
   distance?: number;
@@ -379,11 +437,20 @@ type Props = {
   lit: boolean;
   report: (zone: number, near: boolean) => void;
 };
-function Walk({ stage, spawn, distance, paused, lit, report }: Props) {
+function Walk({
+  offset,
+  position,
+  stage,
+  spawn,
+  distance,
+  paused,
+  lit,
+  report,
+}: Props) {
   const { camera, gl } = useThree();
   const keys = useMemo(() => new Set<string>(), []);
   const pos = useRef({
-    x: 0,
+    x: offset,
     d: distance ?? checkpoints[spawn],
     yaw: 0,
     pitch: -0.12,
@@ -449,6 +516,7 @@ function Walk({ stage, spawn, distance, paused, lit, report }: Props) {
     const y = second
       ? elevation + (p.d > 28 ? 0.2 : 0)
       : Math.min(4, Math.max(0, (12 - p.d) / 2));
+    position.current = { x: p.x, y, z: -p.d };
     camera.position.set(p.x, y + 1.58, -p.d);
     camera.rotation.set(
       p.pitch -
@@ -576,6 +644,9 @@ export function BlackoutWorld(props: Props) {
             )}
           </>
         )}
+        {props.peers.map((peer) => (
+          <Visitor key={peer.uid} peer={peer} />
+        ))}
         <Walk {...props} />
       </Canvas>
     </SceneError>

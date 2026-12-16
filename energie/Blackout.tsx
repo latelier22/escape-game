@@ -1,3 +1,5 @@
+import { suits, salon, type Room } from "./salon";
+import { useRef } from "react";
 import type { Stop } from "./LevelMap";
 import { useEffect, useState } from "react";
 import { BlackoutWorld } from "./BlackoutWorld";
@@ -73,11 +75,13 @@ export function Blackout({
   nonce,
   exit,
   stop,
+  room,
   map,
 }: {
   nonce: string;
   exit: () => void;
   stop?: Stop;
+  room?: Room;
   map?: () => void;
 }) {
   const [saved, save] = useState(-1),
@@ -89,7 +93,44 @@ export function Blackout({
   const [loc, report] = useState({ zone: 0, near: false });
   const [panel, show] = useState<"brief" | "game" | "quiz" | "end">("brief");
   const [error, fail] = useState("");
-  const quiz = puzzles[stage - 1];
+  const [slot, slotSet] = useState(0);
+  const [bank, bankSet] = useState(puzzles);
+  const quiz = bank[stage - 1];
+  const pos = useRef({ x: 0, y: 0, z: 0 });
+  const [peers, peersSet] = useState<import("./BlackoutWorld").Peer[]>([]);
+  const [offline, disconnect] = useState("");
+  const scene = spawn >= 3 ? 2 : 1;
+  useEffect(() => {
+    if (!room || stage < 0) return;
+    let live = true,
+      timer = 0;
+    peersSet([]);
+    async function pulse() {
+      try {
+        const data = await salon(nonce, "pulse", {
+          id: room!.id,
+          scene,
+          ...pos.current,
+        });
+        if (live) {
+          peersSet(data.players);
+          disconnect("");
+        }
+      } catch (e) {
+        if (live) {
+          peersSet([]);
+          disconnect(e instanceof Error ? e.message : "Reconnexion…");
+        }
+      }
+      if (live) timer = window.setTimeout(pulse, document.hidden ? 4000 : 1100);
+    }
+    timer = window.setTimeout(pulse, 350);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [room, scene, stage >= 0, nonce]);
+
   function enter(n: number) {
     setStage(n);
     start(n);
@@ -100,6 +141,16 @@ export function Blackout({
     show("game");
   }
   useEffect(() => {
+    if (room) {
+      salon(nonce, "join", { id: room.id })
+        .then((d) => {
+          slotSet(d.slot);
+          bankSet(puzzles.map((q, i) => ({ ...q, ...d.questions[i] })));
+          save(d.stage);
+        })
+        .catch((e) => fail(e.message));
+      return;
+    }
     if (stop) {
       enter(stop[1]);
       return;
@@ -123,16 +174,20 @@ export function Blackout({
     wait(true);
     fail("");
     try {
-      const r = await fetch(
-        "?api=blackout&chapter=2" + (stop ? "&preview=1" : ""),
-        {
-          method: "POST",
-          headers: { "X-WP-Nonce": nonce, "Content-Type": "application/json" },
-          body: JSON.stringify({ step: stage, answer }),
-        },
-      );
-      const data = await r.json();
-      if (!r.ok) throw Error(data.error);
+      const r = room
+        ? null
+        : await fetch("?api=blackout&chapter=2" + (stop ? "&preview=1" : ""), {
+            method: "POST",
+            headers: {
+              "X-WP-Nonce": nonce,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ step: stage, answer }),
+          });
+      const data = room
+        ? await salon(nonce, "answer", { id: room.id, step: stage, answer })
+        : await r!.json();
+      if (r && !r.ok) throw Error(data.error);
       save(data.stage);
       setStage(stage + 1);
       report({ ...loc, near: false });
@@ -175,6 +230,9 @@ export function Blackout({
       {stage >= 0 && (
         <BlackoutWorld
           key={world}
+          offset={room && spawn === 0 ? (slot - 2.5) * 1.25 : 0}
+          peers={peers}
+          position={pos}
           stage={stage}
           spawn={spawn}
           distance={stop && spawn === stop[1] ? stop[2] : undefined}
@@ -187,6 +245,11 @@ export function Blackout({
         <strong>
           02 <span> / </span> BLACKOUT
         </strong>
+        {room && (
+          <span>
+            #{room.id} · {room.theme} · {room.difficulty}
+          </span>
+        )}
         {stage >= 0 && <span>{zones[loc.zone]}</span>}
         {map && (
           <button disabled={busy} onClick={map}>
@@ -194,7 +257,7 @@ export function Blackout({
           </button>
         )}
         <button disabled={busy} onClick={exit}>
-          Retour à l’accueil
+          {room ? "Retour aux salons" : "Retour à l’accueil"}
         </button>
       </div>
       {panel === "game" ? (
@@ -214,6 +277,16 @@ export function Blackout({
               R · Me replacer
             </button>
           </div>
+          {room && (
+            <aside className="bo-roster">
+              {offline || "Ensemble · " + (1 + peers.length)}
+              {peers.map((p) => (
+                <div key={p.uid} style={{ color: suits[p.avatar] }}>
+                  ● {p.nick}
+                </div>
+              ))}
+            </aside>
+          )}
           <div className="bo-cross">+</div>
           <div className="bo-foot">
             {error && <p role="alert">{error}</p>}
@@ -249,6 +322,11 @@ export function Blackout({
             {panel === "brief" ? (
               <>
                 <h2>Blackout</h2>
+                {room && (
+                  <p>
+                    {room.label} · {room.theme} · {room.difficulty}
+                  </p>
+                )}
                 <p>
                   La station est plongée dans le noir. Retrouvez la lampe,
                   remettez le réseau sous tension et rejoignez le relais de la
@@ -300,21 +378,20 @@ export function Blackout({
               <>
                 <h2>Le barrage reprend vie !</h2>
                 <p>
-                  La turbine fournit 40 kW au réseau.{" "}
+                  La centrale alimente le réseau.{" "}
                   {stop
                     ? "Test terminé sans sauvegarde."
                     : "Les deux chapitres sont terminés et vos six objectifs sont enregistrés sur WP0."}
                 </p>
-                <button onClick={exit}>Retour à l’accueil</button>
+                <button onClick={exit}>
+                  {room ? "Retour aux salons" : "Retour à l’accueil"}
+                </button>
                 <button onClick={() => enter(3)}>Rejouer le chapitre 2</button>
               </>
             ) : panel === "end" ? (
               <>
                 <h2>Signal reçu !</h2>
-                <p>
-                  Le relais peut transmettre pendant six heures. L’alimentation
-                  et la liaison radio sont rétablies.
-                </p>
+                <p>L’alimentation et la liaison radio sont rétablies.</p>
                 <p>
                   Chapitre 1 terminé ·{" "}
                   {stop
@@ -324,7 +401,9 @@ export function Blackout({
                 <button onClick={() => enter(3)}>
                   Chapitre 2 · Le barrage →
                 </button>
-                <button onClick={exit}>Retour à l’accueil</button>
+                <button onClick={exit}>
+                  {room ? "Retour aux salons" : "Retour à l’accueil"}
+                </button>
                 <button onClick={() => enter(0)}>Rejouer</button>
               </>
             ) : (

@@ -134,3 +134,4 @@
 .blackout [role="alert"] {
   color: #ffbf90;
 }
+.bo-roster{position:absolute;top:90px;right:2%;padding:12px 15px;max-height:40vh;overflow:auto;background:#081d27de;color:white;border-radius:12px;font-size:14px}
