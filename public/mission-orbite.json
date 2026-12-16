@@ -1,0 +1,54 @@
+{
+  "id": "orbite",
+  "title": "Le dernier cliché",
+  "room": "OBSERVATOIRE ORBITAL",
+  "objective": "Transmettre la photo.",
+  "description": "La base a envoyé une image du fond marin. Règle les capteurs de la station orbitale pour transmettre la photo à la Terre.",
+  "objects": [
+    {
+      "id": "orbite-0",
+      "type": "computer",
+      "position": [
+        -4,
+        0,
+        3
+      ],
+      "title": "Capteur",
+      "label": "Capteur",
+      "question": "Une image fait 800 pixels de large et 600 de haut. Combien contient-elle de pixels ? Écris le nombre sans espace.",
+      "hint": "Multiplie la largeur par la hauteur.",
+      "reward": "Matrice de pixels",
+      "points": 10
+    },
+    {
+      "id": "orbite-1",
+      "type": "computer",
+      "position": [
+        4,
+        0,
+        -1
+      ],
+      "title": "Prisme",
+      "label": "Prisme",
+      "question": "En RVB, quelle couleur donne le triplet (0, 0, 255) ?",
+      "hint": "La dernière composante est à son maximum.",
+      "reward": "Filtre chromatique",
+      "points": 10
+    },
+    {
+      "id": "orbite-2",
+      "type": "computer",
+      "position": [
+        -3,
+        0,
+        -5
+      ],
+      "title": "Émetteur",
+      "label": "Émetteur",
+      "question": "Chaque pixel utilise trois composantes de 8 bits chacune. Combien de bits faut-il pour un pixel sans transparence ?",
+      "hint": "Additionne les tailles des trois composantes.",
+      "reward": "Photo des abysses",
+      "points": 10
+    }
+  ]
+}

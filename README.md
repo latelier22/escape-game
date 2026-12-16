@@ -21,7 +21,7 @@ ZQSD, WASD ou flèches pour avancer ; maintenir le clic et déplacer la souris p
 
 Les objets et questions sont dans `public/mission.json`. Chaque objet définit un identifiant unique, une position `[x,y,z]`, un type visuel (`cabinet`, `computer`, `safe`), un titre, une question, un indice, des points et un objet récompense. La porte s’ouvre après résolution de tous les objets de la mission.
 
-Les réponses acceptées sont exclusivement dans `server/answers.php`, hors de `public` et du bundle Vite. Ajouter le même identifiant dans ce fichier. Les réponses sont comparées après suppression des espaces de début/fin et passage en minuscules. Choisir le laboratoire (3 énigmes) ou l’atelier HTML/CSS (5 énigmes) au démarrage. La touche I permet de changer de salle via l’inventaire. Les récompenses sont communes à la session, la sortie dépend des énigmes de la salle active. Les identifiants doivent être uniques entre les deux fichiers JSON.
+Les réponses acceptées sont exclusivement dans `server/answers.php`, hors de `public` et du bundle Vite. Ajouter le même identifiant dans ce fichier. Les réponses sont comparées après suppression des espaces de début/fin et passage en minuscules. Le parcours de `public/levels.json` suit quatre étapes avec des identifiants uniques. Le laboratoire réseau (3 énigmes) ouvre l’atelier Web (5), puis la base sous-marine (3) et l’observatoire orbital (3). Chaque sortie nécessite toutes les réponses du niveau. Le serveur vérifie les prérequis. La touche I permet de revisiter les salles accessibles. La reprise dépend de la session PHP. Tester la progression avec `python3 tests/progression.py` sur une base temporaire.
 
 La progression est enregistrée dans `server/data/progress.sqlite` avec une session anonyme et un cookie HttpOnly/SameSite. Elle se retrouve lors d’un rechargement dans le même navigateur tant que la session PHP subsiste. Ce mécanisme ne remplace pas une connexion élève WP0 ; la reprise entre appareils et les résultats enseignants nécessitent cette intégration. Le score est présenté à partir des objets résolus, il n’est pas un bulletin de résultats sécurisé.
 
@@ -53,4 +53,4 @@ Références techniques : https://github.com/pmndrs/ecctrl et https://r3f.docs.p
 
 ## Vérifications avant publication
 
-Avant publication, exécuter pnpm build et pnpm test, puis parcourir les deux salles sous Chromium avec WebGL actif. Vérifier la caméra, les collisions, les sorties et la restauration des récompenses après rechargement.
+Avant publication, exécuter pnpm build et pnpm test, puis parcourir les quatre salles sous Chromium avec WebGL actif. Vérifier la caméra, les collisions, les sorties et la restauration des récompenses après rechargement.

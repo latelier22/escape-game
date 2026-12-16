@@ -340,6 +340,104 @@ function Prop({
     </group>
   );
 }
+function Scenery({ id }: { id: string }) {
+  if (id === "abysses")
+    return (
+      <group>
+        <pointLight position={[0, 4, 0]} color="#43edff" intensity={38} />
+        {[-1, 1].flatMap((side) =>
+          [-5, 0, 5].map((z) => (
+            <group
+              key={side + ":" + z}
+              position={[side * 6.82, 2, z]}
+              rotation={[0, (-side * Math.PI) / 2, 0]}
+            >
+              <mesh>
+                <circleGeometry args={[1.18, 40]} />
+                <meshBasicMaterial color="#087eaa" />
+              </mesh>
+              <mesh>
+                <torusGeometry args={[1.18, 0.095, 8, 40]} />
+                <meshStandardMaterial color="#eba54e" />
+              </mesh>
+              {[-0.5, 0, 0.4].map((x, i) => (
+                <mesh
+                  key={x}
+                  position={[x, 0.42 * i - 0.52, 0.03]}
+                  scale={[1, 0.45, 0.18]}
+                >
+                  <sphereGeometry args={[0.26, 12, 8]} />
+                  <meshBasicMaterial color="#73f5df" />
+                </mesh>
+              ))}
+            </group>
+          )),
+        )}
+        {[-6, -2, 2, 6].map((z) => (
+          <group key={z}>
+            <Box
+              position={[0, 3.8, z]}
+              size={[14, 0.24, 0.25]}
+              color="#bc8039"
+              solid={false}
+            />
+            <Box
+              position={[0, 3.65, z]}
+              size={[4, 0.06, 0.18]}
+              color="#a6fffa"
+              solid={false}
+            />
+          </group>
+        ))}
+      </group>
+    );
+  if (id === "orbite")
+    return (
+      <group>
+        <pointLight position={[0, 4, 0]} intensity={46} color="#bb8aff" />
+        <group position={[3.9, 3.8, -7.2]} rotation={[0.4, 0, -0.32]}>
+          <mesh>
+            <sphereGeometry args={[1.23, 32, 20]} />
+            <meshStandardMaterial color="#ff9465" emissive="#a33429" />
+          </mesh>
+          <mesh rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[1.94, 0.085, 8, 64]} />
+            <meshBasicMaterial color="#ffddb0" />
+          </mesh>
+        </group>
+        {Array.from({ length: 64 }, (_, i) => (
+          <mesh
+            key={i}
+            position={[((i * 3.71) % 13) - 6.5, 1 + ((i * 1.73) % 6), -7.79]}
+          >
+            <sphereGeometry args={[0.018 + (i % 3) * 0.009, 6, 4]} />
+            <meshBasicMaterial color="#eaeaff" />
+          </mesh>
+        ))}
+        {[-1, 1].map((side) => (
+          <group key={side}>
+            <Box
+              position={[side * 1.4, 0.02, 0]}
+              size={[0.09, 0.025, 16]}
+              color="#aa82ff"
+              solid={false}
+            />
+            {[-5, -2, 1, 4, 7].map((z) => (
+              <Box
+                key={z}
+                position={[side * 6.8, 1.8, z]}
+                size={[0.08, 3.5, 0.1]}
+                color="#9175ff"
+                solid={false}
+              />
+            ))}
+          </group>
+        ))}
+      </group>
+    );
+  return null;
+}
+
 function World({
   mission,
   solved,
@@ -353,11 +451,21 @@ function World({
   onNear: (id: string | null) => void;
   onExit: () => void;
 }) {
+  const deep = mission.id === "abysses",
+    orbit = mission.id === "orbite",
+    web = mission.id === "atelier-web";
+  const [sky, wall, floor, trim] = deep
+    ? ["#052337", "#10475c", "#173441", "#146577"]
+    : orbit
+      ? ["#07091f", "#191832", "#302945", "#11112d"]
+      : web
+        ? ["#ffedd4", "#eed6ad", "#ad815f", "#885646"]
+        : ["#bdd2ce", "#e9e7d8", "#d6cdb6", "#6a918a"];
   const unlocked = mission.objects.every((i) => solved.includes(i.id));
   return (
     <>
-      <color attach="background" args={["#bdd2ce"]} />
-      <fog attach="fog" args={["#bdd2ce", 15, 40]} />
+      <color attach="background" args={[sky]} />
+      <fog attach="fog" args={[sky, 15, 40]} />
       <ambientLight intensity={1.3} />
       <directionalLight
         position={[5, 10, 5]}
@@ -366,57 +474,60 @@ function World({
         shadow-mapSize={[1024, 1024]}
       />
       <Physics>
-        <Box position={[0, -0.2, 0]} size={[16, 0.4, 18]} color="#d6cdb6" />
-        <Box position={[-7, 1.8, 0]} size={[0.3, 3.6, 16]} color="#e9e7d8" />
-        <Box position={[7, 1.8, 0]} size={[0.3, 3.6, 16]} color="#e9e7d8" />
-        <Box position={[0, 1.8, 8]} size={[14, 3.6, 0.3]} color="#e9e7d8" />
-        <Box
-          position={[-4.2, 1.8, -8]}
-          size={[5.6, 3.6, 0.3]}
-          color="#6a918a"
-        />
-        <Box position={[4.2, 1.8, -8]} size={[5.6, 3.6, 0.3]} color="#6a918a" />
+        <Box position={[0, -0.2, 0]} size={[16, 0.4, 18]} color={floor} />
+        <Box position={[-7, 1.8, 0]} size={[0.3, 3.6, 16]} color={wall} />
+        <Box position={[7, 1.8, 0]} size={[0.3, 3.6, 16]} color={wall} />
+        <Box position={[0, 1.8, 8]} size={[14, 3.6, 0.3]} color={wall} />
+        <Box position={[-4.2, 1.8, -8]} size={[5.6, 3.6, 0.3]} color={trim} />
+        <Box position={[4.2, 1.8, -8]} size={[5.6, 3.6, 0.3]} color={trim} />
         {!unlocked && (
           <Box position={[0, 1.5, -8]} size={[2.8, 3, 0.25]} color="#244d4b" />
         )}
-        <Box position={[0, 3.25, -8]} size={[2.8, 0.5, 0.3]} color="#6a918a" />
+        <Box position={[0, 3.25, -8]} size={[2.8, 0.5, 0.3]} color={trim} />
         <Html position={[0, 3, -7.8]} center distanceFactor={10}>
           <div className="exit-label">
-            {unlocked ? "SORTIE OUVERTE ↗" : "SORTIE VERROUILLÉE"}
+            {unlocked
+              ? "SORTIE OUVERTE · TRAVERSE LA PORTE ↗"
+              : "SORTIE VERROUILLÉE"}
           </div>
         </Html>
-        {[-4, 0, 4].map((x) => (
-          <Box
-            key={x}
-            position={[x, 0.01, 1]}
-            size={[0.025, 0.025, 13]}
-            color="#b6ad96"
-            solid={false}
-          />
-        ))}
-        {[0, 4].map((z) => (
-          <group key={z}>
-            <Box
-              position={[-5.7, 1, z]}
-              size={[1.6, 0.12, 1]}
-              color="#b79a73"
-            />
-            <Box
-              position={[-5.7, 0.45, z]}
-              size={[0.15, 0.9, 0.6]}
-              color="#526b6d"
-            />
-          </group>
-        ))}
-        {[-3, 1, 5].map((z) => (
-          <Box
-            key={z}
-            position={[6.8, 2.1, z]}
-            size={[0.04, 1.5, 2.4]}
-            color="#9ccbd0"
-            solid={false}
-          />
-        ))}
+        <Scenery id={mission.id} />
+        {!deep && !orbit && (
+          <>
+            {[-4, 0, 4].map((x) => (
+              <Box
+                key={x}
+                position={[x, 0.01, 1]}
+                size={[0.025, 0.025, 13]}
+                color="#b6ad96"
+                solid={false}
+              />
+            ))}
+            {[0, 4].map((z) => (
+              <group key={z}>
+                <Box
+                  position={[-5.7, 1, z]}
+                  size={[1.6, 0.12, 1]}
+                  color="#b79a73"
+                />
+                <Box
+                  position={[-5.7, 0.45, z]}
+                  size={[0.15, 0.9, 0.6]}
+                  color="#526b6d"
+                />
+              </group>
+            ))}
+            {[-3, 1, 5].map((z) => (
+              <Box
+                key={z}
+                position={[6.8, 2.1, z]}
+                size={[0.04, 1.5, 2.4]}
+                color="#9ccbd0"
+                solid={false}
+              />
+            ))}
+          </>
+        )}
         {mission.objects.map((item) => (
           <Prop
             hidden={!!mission.hidden}
@@ -443,6 +554,7 @@ function App() {
   const [scene, reset] = useState(0);
   const [loadError, fail] = useState(false);
   function choose(n: number) {
+    if (n > limit || !rooms[n]) return;
     setStarted(false);
     setWon(false);
     setInventory(false);
@@ -454,8 +566,12 @@ function App() {
   async function loadRooms() {
     fail(false);
     try {
+      const manifest = await fetch(base + "levels.json");
+      if (!manifest.ok) throw Error();
+      const files: string[] = await manifest.json();
+      if (!files.length) throw Error();
       const list = await Promise.all(
-        ["mission.json", "mission-web.json"].map(async (file) => {
+        files.map(async (file) => {
           const response = await fetch(base + file);
           if (!response.ok) throw Error();
           const room: Mission = await response.json();
@@ -471,6 +587,13 @@ function App() {
   const [started, setStarted] = useState(false);
   const [solved, setSolved] = useState<string[]>([]);
   const [csrf, setCsrf] = useState("");
+  const incomplete = rooms.findIndex((room) =>
+    room.objects.some((o) => !solved.includes(o.id)),
+  );
+  const limit = incomplete < 0 ? rooms.length - 1 : incomplete;
+  useEffect(() => {
+    if (csrf && rooms.length && !started) select(limit);
+  }, [csrf, rooms]);
   const [near, setNear] = useState<string | null>(null);
   const [active, setActive] = useState<Item | null>(null);
   const [answer, setAnswer] = useState("");
@@ -601,7 +724,9 @@ function App() {
         </SceneError>
         <div className="room-tag">
           <span className="live-dot" /> {mission?.room ?? "SALLE SNT"}{" "}
-          <small>48° 51′ N / 2° 21′ E</small>
+          <small>
+            NIVEAU {index + 1} / {rooms.length}
+          </small>
         </div>
         <aside className="objective">
           <span className="eyebrow">TA MISSION</span>
@@ -657,12 +782,14 @@ function App() {
               {rooms.map((room, n) => (
                 <button
                   key={room.id}
+                  disabled={n > limit}
                   aria-pressed={index === n}
                   className={index === n ? "primary" : "hint"}
                   onClick={() => choose(n)}
                   style={{ marginRight: 12 }}
                 >
-                  {room.room ?? "Laboratoire SNT"}
+                  {n > limit ? "🔒 " : n < limit || incomplete < 0 ? "✓ " : ""}
+                  {n + 1}. {room.room ?? "Laboratoire SNT"}
                 </button>
               ))}
             </div>
@@ -783,7 +910,7 @@ function App() {
             <p>
               {collected.reduce((s, i) => s + i.points, 0)} points collectés
             </p>
-            <button className="primary" onClick={() => choose(1 - index)}>
+            <button className="primary" onClick={() => choose(limit)}>
               Changer de salle
             </button>
           </section>
@@ -798,7 +925,11 @@ function App() {
             aria-label="Mission accomplie"
           >
             <span className="eyebrow">MISSION ACCOMPLIE</span>
-            <h2>{index === 0 ? "Connexion rétablie !" : "Page retrouvée !"}</h2>
+            <h2>
+              {rooms[index + 1]
+                ? "Niveau suivant débloqué !"
+                : "Parcours terminé !"}
+            </h2>
             <p>
               Tu as résolu les {total} énigmes de la salle « {mission?.title} ».
             </p>
@@ -808,9 +939,11 @@ function App() {
             <button
               autoFocus
               className="primary"
-              onClick={() => choose(1 - index)}
+              onClick={() => choose(rooms[index + 1] ? index + 1 : 0)}
             >
-              Découvrir l’autre salle
+              {rooms[index + 1]
+                ? "Entrer dans " + rooms[index + 1].title
+                : "Revoir les salles"}
             </button>
           </section>
         </div>

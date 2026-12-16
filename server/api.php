@@ -24,6 +24,20 @@ try {
         $_SESSION['lastAttempt'] = microtime(true);
         $id = $input['id'];
         if (!isset($answers[$id])) respond(['error'=>'Énigme inconnue.'],404);
+        // Même ordre de progression que le client, y compris après reconnexion.
+        $root = dirname(__DIR__);
+        $dir = is_file($root.'/public/levels.json') ? $root.'/public/' : $root.'/dist/';
+        $read = static fn(string $file) => json_decode(file_get_contents($dir.$file), true, 32, JSON_THROW_ON_ERROR);
+        $stmt = $db->prepare('SELECT puzzle FROM progress WHERE player=?');
+        $stmt->execute([$player]);
+        $done = $stmt->fetchAll(PDO::FETCH_COLUMN);
+        $found = false;
+        foreach ($read('levels.json') as $file) {
+            $required = array_column($read($file)['objects'], 'id');
+            if (in_array($id, $required, true)) { $found = true; break; }
+            if (array_diff($required, $done)) respond(['error'=>'Termine la salle précédente.'], 403);
+        }
+        if (!$found) respond(['error'=>'Énigme indisponible.'], 404);
         $correct = in_array(strtolower(trim($input['answer'])), $answers[$id], true);
         if ($correct) { $stmt=$db->prepare('INSERT OR IGNORE INTO progress VALUES (?,?)'); $stmt->execute([$player,$id]); }
     } elseif ($_SERVER['REQUEST_METHOD'] !== 'GET') { header('Allow: GET, POST'); respond(['error'=>'Méthode refusée.'],405); }
