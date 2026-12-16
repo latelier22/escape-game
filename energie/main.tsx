@@ -58,10 +58,13 @@ function App() {
   const [spawn, reset] = useState(0);
   const [room, enter] = useState(0);
   const vault = room === 4;
+  const [preview, setPreview] = useState(false);
+  const testing = preview && vault && p?.mailRole === "admin";
+  const winner = testing || (!!p?.finished && !!p.mailRole);
   const [unsealed, unlock] = useState(false);
   const gate = vault && near === "gate";
   function interact() {
-    if (vault && p?.finished && p.mailRole) showChallenges(true);
+    if (vault && winner) showChallenges(true);
     else if (gate && p?.ready && !unsealed) unlock(true);
     else if (nearby >= 0) visit(nearby);
     else setView("book");
@@ -87,7 +90,8 @@ function App() {
     if (!p) return;
     ask(p.rooms[room][i]);
   }
-  function move(n: number) {
+  function move(n: number, test = false) {
+    setPreview(test && n === 4 && p?.mailRole === "admin");
     unlock(false);
     locate(null);
     say("");
@@ -127,7 +131,7 @@ function App() {
       )
         e.preventDefault();
       else return;
-      if (e.code === "KeyE" && (gate || nearby >= 0 || (vault && p.finished)))
+      if (e.code === "KeyE" && (gate || nearby >= 0 || (vault && winner)))
         interact();
       if (e.code === "KeyI") setView("book");
     }
@@ -145,6 +149,7 @@ function App() {
     mailOpen,
     challenges,
     near,
+    winner,
   ]);
   async function send(e: React.FormEvent) {
     e.preventDefault();
@@ -211,7 +216,12 @@ function App() {
       (p.required - count === 1 ? "" : "s") +
       " avant ouverture";
   const remaining = 24 - p.solved.length;
-  const winner = p.finished && !!p.mailRole;
+  const testButton =
+    p.mailRole === "admin" ? (
+      <button className="primary" onClick={() => move(4, true)}>
+        Tester la salle des défis →
+      </button>
+    ) : null;
   const launch = winner ? (
     <button
       className="primary challenge-launch"
@@ -276,6 +286,17 @@ function App() {
         <span className="account">
           {p.name} · <a href={p.logout.replaceAll("&amp;", "&")}>Déconnexion</a>
         </span>
+        {testing && (
+          <button
+            onClick={() => {
+              setPreview(false);
+              enter(p.level);
+              setView("intro");
+            }}
+          >
+            Quitter le test
+          </button>
+        )}
         {view === "game" && (
           <button onClick={() => setView("book")}>
             Carnet · {p.solved.length}/24
@@ -305,10 +326,46 @@ function App() {
             <p>
               45 à 60 min · Équipes de 2 à 4 · Calculatrice, feuille et crayon
             </p>
-            <button className="primary" onClick={() => move(room)}>
-              {p.finished ? "Revoir" : p.solved.length ? "Reprendre" : "Entrer"}{" "}
-              · {names[room]} ↗
-            </button>
+            {testButton}
+            {p.finished ? (
+              <>
+                <p>
+                  Mission accomplie ! Retrouvez les défis sans refaire le
+                  parcours.
+                </p>
+                <button
+                  className="primary"
+                  onClick={() => {
+                    move(4);
+                    showChallenges(true);
+                  }}
+                >
+                  Accéder aux défis des gagnants →
+                </button>
+              </>
+            ) : p.ready ? (
+              <>
+                <p>
+                  24/24 ! Il reste à trouver la porte secrète. Appuyez sur E
+                  près de la porte, puis traversez-la.
+                </p>
+                <button className="primary" onClick={() => move(4)}>
+                  Trouver la porte secrète →
+                </button>
+              </>
+            ) : (
+              <>
+                {remaining === 0 && (
+                  <p>
+                    24/24 ! Traversez les portes ouvertes dans l’ordre pour
+                    rejoindre le cœur du complexe.
+                  </p>
+                )}
+                <button className="primary" onClick={() => move(room)}>
+                  {p.solved.length ? "Reprendre" : "Entrer"} · {names[room]} ↗
+                </button>
+              </>
+            )}
             <p className="note">
               Sauvegarde automatique sur le compte de {p.name}. Déconnectez-vous
               après la séance.
@@ -326,32 +383,42 @@ function App() {
         <div className="field">
           <Lab
             winner={winner}
-            ready={p.ready}
+            ready={testing || p.ready}
             spawn={spawn}
             room={room}
             checked={checks}
             blocked={modal || mailOpen || challenges}
             open={open}
             onNear={locate}
-            onExit={() => void save(0, "")}
+            onExit={() => {
+              if (!testing) void save(0, "");
+            }}
           />
           <div className="hud">
             {vault ? (
               <>
                 {launch}
-                <small>ÉPREUVE FINALE · {p.solved.length}/24</small>
+                <small>
+                  {testing ? (
+                    "MODE TEST · ADMIN0"
+                  ) : (
+                    <>ÉPREUVE FINALE · {p.solved.length}/24</>
+                  )}
+                </small>
                 <h3>{names[room]}</h3>
                 <span>
-                  {remaining
-                    ? remaining +
-                      " réponse" +
-                      (remaining > 1 ? "s" : "") +
-                      " à compléter"
-                    : open
-                      ? "Porte ouverte"
-                      : winner
-                        ? "Mission accomplie"
-                        : "Énergie complète"}
+                  {testing
+                    ? "Progression inchangée"
+                    : remaining
+                      ? remaining +
+                        " réponse" +
+                        (remaining > 1 ? "s" : "") +
+                        " à compléter"
+                      : open
+                        ? "Porte ouverte"
+                        : winner
+                          ? "Mission accomplie"
+                          : "Énergie complète"}
                 </span>
               </>
             ) : (
@@ -402,7 +469,17 @@ function App() {
               </button>
             )}
             {view === "crossing" && <h2>{next}…</h2>}
-            {view === "book" && vault && (
+            {view === "book" && vault && winner && (
+              <>
+                <small>
+                  {testing ? "MODE TEST · ADMIN0" : "MISSION ACCOMPLIE"}
+                </small>
+                <h2>Défis des gagnants</h2>
+                {launch}
+                {menu}
+              </>
+            )}
+            {view === "book" && vault && !winner && (
               <>
                 <small>DERNIÈRE PORTE · {p.solved.length}/24</small>
                 <h2>
@@ -437,6 +514,7 @@ function App() {
                     </button>
                   ))}
                 </div>
+                {testButton}
                 {p.level === 4 && (
                   <button className="primary" onClick={() => move(4)}>
                     Retour au cœur du complexe →

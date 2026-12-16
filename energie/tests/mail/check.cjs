@@ -88,6 +88,13 @@ const url = "http://127.0.0.1:19832/mission-energie/";
       (await (await call(3, "&thread=1")).json()).messages.at(-1).body,
       "Annonce fictive",
     );
+    await admin.keyboard.press("Escape");
+    await admin.getByText("Tester la salle des défis →").click();
+    await admin.locator(".hud .challenge-launch").click();
+    await admin.getByText("+ Créer un défi").waitFor();
+    await admin.keyboard.press("Escape");
+    await admin.getByText("Quitter le test").click();
+    await admin.getByText("PARCOURS · 0/24").waitFor();
     await admin.close();
     pupil = await open(2);
     await pupil.getByText("Regarde le formulaire.").waitFor();
@@ -140,8 +147,7 @@ const url = "http://127.0.0.1:19832/mission-energie/";
     });
     page.setDefaultTimeout(15000);
     await page.goto(url);
-    await page.locator(".splash .primary").click();
-    await page.locator(".hud .challenge-launch").click();
+    await page.getByText("Accéder aux défis des gagnants →").click();
     await page.getByText("+ Créer un défi").click();
     await page.getByLabel("Thème du QCM").fill("Astronomie");
     await page.getByText("Copier le prompt pour l’IA").click();

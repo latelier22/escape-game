@@ -20,7 +20,9 @@ La table de l’Atelier Web conserve les échanges privés. Les 100 derniers mes
 
 ## Défis des gagnants
 
-Après les 24 validations et le franchissement de la porte secrète, ouvrir Défis des gagnants depuis la victoire ou le cœur du complexe. Le bouton Créer un défi propose un prompt à copier dans l’IA de son choix. Aucun service d’IA n’est appelé automatiquement. Ne transmettre aucune donnée personnelle.
+Depuis l’accueil, admin0 peut choisir **Tester la salle des défis** sans prérequis. Le mode test ne modifie ni les réponses ni les portes du compte. Les brouillons restent privés. Publier ou retirer un défi agit sur le catalogue réel. **Quitter le test** ramène à l’accueil.
+
+Après les 24 validations et le franchissement de la porte secrète, **Accéder aux défis des gagnants** ouvre directement les défis dans la dernière pièce. Si la porte secrète reste à franchir, **Trouver la porte secrète** ouvre le cœur du complexe. Le carnet (I) donne un indice. Si une porte précédente manque, **Reprendre** permet de la traverser sans refaire les QCM. Le bouton Créer un défi propose un prompt à copier dans l’IA de son choix. Aucun service d’IA n’est appelé automatiquement. Ne transmettre aucune donnée personnelle.
 
 Importer un fichier JSON UTF-8 de 100 Ko maximum contenant un objet avec les clés `titre`, `theme` et `questions`. Chaque question comporte `texte`, `choix` (quatre textes distincts), `reponse` (A, B, C ou D) et `explication`. Le prompt demande six questions. Le jeu en accepte de 1 à 20. Le serveur vérifie la structure, sans vérifier l’exactitude pédagogique. Le créateur doit terminer le test, relire les corrections et confirmer la publication. Un corrigé erroné peut être remplacé en supprimant le brouillon puis en important le fichier corrigé.
 
