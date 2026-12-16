@@ -16,10 +16,24 @@ foreach($valid as $i=>$a){
     check(validate($q,'')!=='',"vide $q");
     if(isset(CHOICES[$q]))foreach(['A','B','C','D'] as $x)check((validate($q,$x)==='')===($x===$a),"Q$q / $x");
     $done[]=$q;
-    check(count(array_filter(state($done,false)['digits']))===intdiv($q,4),"chiffres $q");
+
 }
-check(implode('',state($done,false)['digits'])==='164356','sortie');
-check(state([4,8,12,16,20,24],false)['digits']===array_fill(0,6,null),'calculs seuls');
+$ids=array_merge(...ROOMS);sort($ids);
+check($ids===range(1,24),'24 questions distinctes');
+$passes=[];$answers=[];
+foreach(ROOMS as $room=>$row){
+    check(count($row)===6,'6 postes');
+    for($i=0;$i<=6;$i++){
+        $st=state(array_merge($answers,array_slice($row,0,$i)),$passes);
+        check(allowed($st,$room,0)===($i>=4),"seuil $room $i");
+        check(allowed($st,$room,$row[0]),"poste $room");
+        check(!allowed($st,$room+1,0) && !allowed($st,$room+1,ROOMS[$room+1][0]??1),'salle suivante fermée');
+    }
+    array_push($answers,...array_slice($row,0,4));$passes[]=$room;
+    check(state($answers,$passes)['level']===$room+1,'reprise');
+}
+check(state(range(1,24),[])['level']===0,'anciens acquis sans sauter les pièces');
+check(!allowed(state([1,1,1,1],[]),0,0),'doublons');
 foreach([4=>'1 000 Wh',8=>'0,6 kWh',12=>'0.384 kV',16=>'300000 m',20=>'50 kJ',24=>'160000 J'] as $q=>$a)
     check(str_contains(validate($q,$a),'équivalente'),"conversion $q");
 foreach([[3,'Pour avoir plus de puissance'],[3,'Elle stocke'],[4,'1'],[4,'10 kWh'],[7,'La puissance'],[11,'2 kWh'],[11,'1 kWh les énergies s’additionnent'],[15,'rouler vite et vitesse élevée'],[15,'chauffage'],[19,'Non'],[19,'Oui, avec des pertes'],[23,'Toutes les descentes rechargent automatiquement'],[23,'Non'],[24,'160 J']] as [$q,$a])

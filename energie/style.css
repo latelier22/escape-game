@@ -367,3 +367,43 @@ form [role="status"] {
     font-size: 11px;
   }
 }
+.hud {
+  font-size: 13px;
+  pointer-events: none;
+}
+.hud small {
+  color: #8ce3c6;
+}
+.hud h3 {
+  margin: 2px 0;
+}
+.dots {
+  display: flex;
+  gap: 4px;
+  margin: 6px 0;
+}
+.dots b {
+  padding: 4px 7px;
+  border: 1px solid #819e9f;
+  border-radius: 4px;
+}
+.dots b.ok {
+  background: #96f4cc;
+  color: #102f35;
+}
+.map > .list {
+  display: grid;
+  gap: 10px;
+}
+.map button {
+  color: var(--ink);
+  background: #f4faf6;
+}
+.map button:disabled {
+  background: transparent;
+  color: white;
+  cursor: default;
+}
+.map button:enabled strong {
+  color: var(--green);
+}

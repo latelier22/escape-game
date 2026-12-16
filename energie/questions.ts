@@ -3,7 +3,6 @@ export type Question = {
   hint: string;
   options?: string[];
   unit?: string;
-  rule?: string;
 };
 function q(text: string, hint: string, ...options: string[]): Question {
   return { text, hint, options: options.length ? options : undefined };
@@ -11,10 +10,10 @@ function q(text: string, hint: string, ...options: string[]): Question {
 function calc(
   text: string,
   unit: string,
-  rule: string,
+
   hint: string,
 ): Question {
-  return { text, unit, rule, hint };
+  return { text, unit, hint };
 }
 export type Station = {
   id: string;
@@ -55,7 +54,6 @@ export const stations: Station[] = [
       calc(
         "Pendant une période donnée, les panneaux délivrent une puissance électrique constante de 200 W durant 5 h. Quelle énergie électrique produisent-ils en kWh ? On néglige les pertes après les panneaux.",
         "kWh",
-        "Prenez le nombre entier de kWh obtenu.",
         "Calculez d’abord l’énergie en Wh, puis convertissez en kWh.",
       ),
     ],
@@ -90,7 +88,6 @@ export const stations: Station[] = [
       calc(
         "Une batterie a une tension nominale de 12 V et une capacité de 50 Ah. Estimez l’énergie nominale stockée en Wh.",
         "Wh",
-        "Prenez le chiffre des centaines en Wh.",
         "Multipliez la tension nominale par la capacité en Ah.",
       ),
     ],
@@ -125,7 +122,6 @@ export const stations: Station[] = [
       calc(
         "Huit modules de 48 V sont montés en série. Calculez la tension nominale totale en V.",
         "V",
-        "Prenez le chiffre des unités en V.",
         "Additionnez huit fois la tension d’un module.",
       ),
     ],
@@ -160,7 +156,6 @@ export const stations: Station[] = [
       calc(
         "Le véhicule dispose de 60 kWh utilisables. Sa consommation moyenne vaut 20 kWh/100 km. Calculez son autonomie théorique, sans réserve supplémentaire.",
         "km",
-        "Prenez le chiffre des centaines en km.",
         "Combien de trajets de 100 km peut-on alimenter avec 60 kWh ?",
       ),
     ],
@@ -195,7 +190,6 @@ export const stations: Station[] = [
       calc(
         "Un véhicule de masse 1 000 kg roule à 10 m/s. Calculez son énergie cinétique en J avant le freinage.",
         "J",
-        "Prenez le chiffre des dizaines de milliers en J.",
         "La vitesse doit être élevée au carré dans Ec = 0,5 × m × v².",
       ),
     ],
@@ -230,7 +224,6 @@ export const stations: Station[] = [
       calc(
         "Lors d’un autre freinage, 200 kJ sont disponibles à l’entrée de la chaîne de récupération. Son rendement global, jusqu’au stockage dans la batterie, est de 80 %. Calculez l’énergie effectivement stockée en kJ.",
         "kJ",
-        "Prenez le chiffre des dizaines en kJ.",
         "Multipliez l’énergie disponible par 0,80.",
       ),
     ],

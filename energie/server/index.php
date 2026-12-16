@@ -25,7 +25,9 @@ $action='mission-energie-v1';
 $progress=static function()use($user,$prefix){
     $solved=[];
     foreach(range(1,24) as $q)if(get_user_meta($user,$prefix.$q,true)==='1')$solved[]=$q;
-    return state($solved,get_user_meta($user,$prefix.'exit',true)==='1');
+    $passes=[];
+    foreach(array_keys(ROOMS) as $i)if(get_user_meta($user,$prefix.'door_'.$i,true)==='1')$passes[]=$i;
+    return state($solved,$passes);
 };
 $method=$_SERVER['REQUEST_METHOD'];
 if($method==='GET')wp_send_json($progress()+['nonce'=>wp_create_nonce($action),'logout'=>wp_logout_url($home),'name'=>wp_get_current_user()->display_name]);
@@ -35,16 +37,12 @@ if((int)($_SERVER['CONTENT_LENGTH']??0)>4096)wp_send_json(['error'=>'Réponse tr
 $input=json_decode(file_get_contents('php://input',false,null,0,4097),true);
 $q=$input['q']??null;
 $a=$input['answer']??null;
-if(!is_int($q)||$q<1||$q>25||!is_string($a)||mb_strlen($a)>350)wp_send_json(['error'=>'Réponse invalide.'],400);
-$before=$progress();
-if($q===25){
-    if(in_array(null,$before['digits'],true))wp_send_json(['error'=>'Validez les six postes avant le code.'],409);
-    $error=hash_equals(DIGITS,trim($a))?'':'Code incorrect. Relisez les chiffres dans l’ordre des postes.';
-    $key=$prefix.'exit';
-}else{
-    $error=validate($q,$a);
-    $key=$prefix.$q;
-}
+$room=$input['room']??null;
+if(!is_int($q)||!is_int($room)||!is_string($a)||mb_strlen($a)>350)
+    wp_send_json(['error'=>'Rechargez la mission pour accéder aux nouvelles salles.'],400);
+if(!allowed($progress(),$room,$q))wp_send_json(['error'=>'Poste ou porte verrouillé. Rechargez votre progression.'],409);
+$error=$q===0?'':validate($q,$a);
+$key=$prefix.($q===0?'door_'.$room:$q);
 if($error===''){
     update_user_meta($user,$key,'1');
     if(get_user_meta($user,$key,true)!=='1')wp_send_json(['error'=>'Sauvegarde impossible. Réessayez.'],503);

@@ -1,13 +1,16 @@
 import { createRoot } from "react-dom/client";
 import { useEffect, useState } from "react";
-import { Lab } from "./lab";
+import { Lab, names } from "./lab";
 import { stations } from "./questions";
 import "./style.css";
 
 type Progress = {
-  digits: (string | null)[];
+  rooms: number[][];
+  level: number;
+  counts: number[];
+  required: number;
   solved: number[];
-  open: boolean;
+
   nonce: string;
   name: string;
   logout: string;
@@ -42,9 +45,11 @@ function App() {
   const [p, setP] = useState<Progress>();
   const [error, setError] = useState("");
   const [view, setView] = useState<
-    "intro" | "game" | "book" | "quiz" | "code" | "won"
+    "intro" | "game" | "book" | "quiz" | "crossing" | "won"
   >("intro");
   const [near, locate] = useState<string | null>(null);
+  const [spawn, reset] = useState(0);
+  const [room, enter] = useState(0);
   const [q, setQ] = useState(1);
   const [value, setValue] = useState("");
   const [feedback, say] = useState("");
@@ -52,24 +57,26 @@ function App() {
   const station = Math.floor((q - 1) / 4);
   const item = stations[station]?.questions[(q - 1) % 4];
   const nearby = stations.findIndex((s) => s.id === near);
-  const count = p?.digits.filter(Boolean).length ?? 0;
+  const count = p?.counts[room] ?? 0;
   const done = p?.solved.includes(q);
-  const code = view === "code";
+
   const modal = view !== "game" && view !== "intro";
   function ask(n: number) {
     setQ(n);
     setValue("");
     say("");
-    setView(n === 25 ? "code" : "quiz");
+    setView("quiz");
   }
   function visit(i: number) {
     if (!p) return;
-    const start = 4 * i + 1;
-    ask(
-      [start, start + 1, start + 2, start + 3].find(
-        (n) => !p.solved.includes(n),
-      ) ?? start,
-    );
+    ask(p.rooms[room][i]);
+  }
+  function move(n: number) {
+    locate(null);
+    say("");
+    reset((x) => x + 1);
+    enter(n);
+    setView("game");
   }
   useEffect(() => {
     const restore = (event: PageTransitionEvent) => {
@@ -79,7 +86,10 @@ function App() {
     fetch("?api=1", { cache: "no-store" })
       .then(async (r) => {
         if (!r.ok) throw Error();
-        setP(await r.json());
+        const data: Progress = await r.json();
+        if (!data.rooms) throw Error();
+        enter(Math.min(data.level, names.length - 1));
+        setP(data);
       })
       .catch(() => setError("Connexion WP0 indisponible."));
     return () => window.removeEventListener("pageshow", restore);
@@ -93,7 +103,7 @@ function App() {
       }
       if (view !== "game") return;
       if (
-        ["KeyE", "KeyC", "KeyI"].includes(e.code) &&
+        ["KeyE", "KeyI"].includes(e.code) &&
         !e.ctrlKey &&
         !e.metaKey &&
         !e.altKey
@@ -102,21 +112,25 @@ function App() {
       else return;
       if (e.code === "KeyE" && nearby >= 0) visit(nearby);
       if (e.code === "KeyI") setView("book");
-      if (e.code === "KeyC" && count === 6 && !p.open) ask(25);
     }
     window.addEventListener("keydown", handle);
     return () => window.removeEventListener("keydown", handle);
-  }, [busy, p, view, nearby, error]);
+  }, [busy, p, view, nearby, error, room]);
   async function send(e: React.FormEvent) {
     e.preventDefault();
-    if (!p || busy || !value.trim()) return;
+    if (!value.trim()) return;
+    void save(q, value);
+  }
+  async function save(id: number, answer: string) {
+    if (!p || busy) return;
+    if (id === 0) setView("crossing");
     wait(true);
     say("");
     try {
       const r = await fetch("?api=1", {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-WP-Nonce": p.nonce },
-        body: JSON.stringify({ q, answer: value }),
+        body: JSON.stringify({ room, q: id, answer }),
       });
       if (r.status === 401 || r.status === 403) {
         setError("Session expirée. Vos validations sont conservées.");
@@ -124,13 +138,24 @@ function App() {
       }
       const data = await r.json();
       if (!r.ok) {
+        if (id === 0) {
+          setError(data.error || "Passage impossible.");
+          return;
+        }
         say(data.error || "Réessayez.");
         return;
       }
       setP({ ...p, ...data });
       say(data.error);
-      if (code && data.open) setView("game");
+      if (id === 0) {
+        if (room + 1 < names.length) move(room + 1);
+        else setView("won");
+      }
     } catch {
+      if (id === 0) {
+        setError("Passage interrompu. Vos réponses sont conservées.");
+        return;
+      }
       say("Connexion interrompue. Réessayez pour confirmer la sauvegarde.");
     } finally {
       wait(false);
@@ -145,28 +170,29 @@ function App() {
         </section>
       </main>
     );
-  const digits = (
-    <div className="digits">
-      {p.digits.map((d, i) => (
-        <div key={i}>
-          <small>P0{i + 1}</small>
-          <b>{d ?? "–"}</b>
-        </div>
+  const open = count >= p.required;
+  const checks = p.rooms[room].map((n) => p.solved.includes(n));
+  const next = names[room + 1] ?? "Sortie finale";
+  const status = open
+    ? "Porte ouverte → " + next
+    : p.required -
+      count +
+      " réponse" +
+      (p.required - count === 1 ? "" : "s") +
+      " avant ouverture";
+  const menu = (
+    <div className="list">
+      {names.map((name, i) => (
+        <button key={name} disabled={i > p.level} onClick={() => move(i)}>
+          0{i + 1} · {name}
+          <strong>
+            {i > p.level
+              ? "Verrouillée"
+              : p.counts[i] + "/6 " + (i < p.level ? "✓" : "↗")}
+          </strong>
+        </button>
       ))}
     </div>
-  );
-  const unlock = (
-    <button
-      className="primary"
-      disabled={count !== 6 || p.open}
-      onClick={() => ask(25)}
-    >
-      {p.open
-        ? "Sortie ouverte"
-        : count === 6
-          ? "Clavier final · C"
-          : "Clavier verrouillé · " + count + "/6"}
-    </button>
   );
   return (
     <main>
@@ -186,86 +212,80 @@ function App() {
       {view === "intro" ? (
         <div className="splash">
           <section>
-            <small>STI2D &nbsp; / &nbsp; PREMIÈRE & TERMINALE</small>
+            <small>STI2D · PREMIÈRE & TERMINALE</small>
             <h1>
-              Rallumez le
+              Quatre salles.
               <br />
-              <em>laboratoire.</em>
+              <em>Une mission.</em>
             </h1>
             <p>
-              Une panne bloque le laboratoire des mobilités durables. Réactivez
-              les six postes dans l’ordre de votre choix. Quatre réponses
-              correctes révèlent un chiffre. Assemblez les six chiffres dans
-              l’ordre des postes pour ouvrir la sortie.
+              Rétablissez l’alimentation du complexe. Chaque salle contient six
+              postes avec une question chacun.
+            </p>
+            <p>
+              <b>Quatre bonnes réponses sur six ouvrent la porte.</b>{" "}
+              Traversez-la pour entrer dans la salle suivante. Les deux autres
+              questions sont facultatives.
             </p>
             <p>
               45 à 60 min · Équipes de 2 à 4 · Calculatrice, feuille et crayon
             </p>
-            <p>
-              12 QCM à choix unique, 6 réponses courtes et 6 calculs avec unité.
-              Indices et formulaire disponibles à chaque poste.
-            </p>
-            <button className="primary" onClick={() => setView("game")}>
-              {p.open
-                ? "Retourner au laboratoire"
+            <button className="primary" onClick={() => move(room)}>
+              {p.level === 4
+                ? "Revoir"
                 : p.solved.length
-                  ? "Reprendre · " + p.solved.length + "/24"
-                  : "Entrer dans le laboratoire"}{" "}
-              ↗
+                  ? "Reprendre"
+                  : "Entrer"}{" "}
+              · {names[room]} ↗
             </button>
             <p className="note">
-              Progression enregistrée sur le compte de {p.name}. Sur un poste
-              partagé, déconnectez-vous après la séance.
+              Sauvegarde automatique sur le compte de {p.name}. Déconnectez-vous
+              après la séance.
             </p>
           </section>
           <div className="map">
-            <small>PLAN DES POSTES · {count} / 6</small>
-            {stations.map((s, i) => (
-              <div key={s.id}>
-                <b>0{i + 1}</b>
-                {s.title}
-                <strong>
-                  {p.digits[i]
-                    ? "✓"
-                    : s.questions.filter((_, k) =>
-                        p.solved.includes(i * 4 + k + 1),
-                      ).length + "/4"}
-                </strong>
-              </div>
-            ))}
+            <small>
+              {p.level === 4 ? "MISSION ACCOMPLIE" : "PARCOURS"} ·{" "}
+              {p.solved.length}/24
+            </small>
+            {menu}
           </div>
         </div>
       ) : (
         <div className="field">
           <Lab
+            spawn={spawn}
+            room={room}
+            checked={checks}
             blocked={modal}
-            digits={p.digits}
-            open={p.open}
+            open={open}
             onNear={locate}
-            onExit={() => setView("won")}
+            onExit={() => void save(0, "")}
           />
-          <div className="hud" inert={modal}>
-            {digits}
-            {unlock}
+          <div className="hud">
+            <small>
+              SALLE {room + 1}/4 · {count}/6
+            </small>
+            <h3>{names[room]}</h3>
+            <div className="dots">
+              {checks.map((v, i) => (
+                <b key={i} className={v ? "ok" : ""}>
+                  {v ? "✓" : i + 1}
+                </b>
+              ))}
+            </div>
+            <span>{status}</span>
           </div>
           {view === "game" && (
             <button
               className="prompt"
-              onClick={() =>
-                nearby >= 0
-                  ? visit(nearby)
-                  : count === 6 && !p.open
-                    ? ask(25)
-                    : setView("book")
-              }
+              onClick={() => (nearby >= 0 ? visit(nearby) : setView("book"))}
             >
               {nearby >= 0
                 ? "E · " + stations[nearby].title
-                : p.open
-                  ? "Traversez la porte ouverte"
-                  : count === 6
-                    ? "Ouvrez le clavier final · C"
-                    : "Approchez-vous d’un poste ou ouvrez le carnet · I"}
+                : open
+                  ? "Traversez la porte éclairée"
+                  : "Approchez-vous d’un poste ou ouvrez le carnet · I"}
             </button>
           )}
           <footer>
@@ -277,7 +297,7 @@ function App() {
       {modal && (
         <div className="shade">
           <section role="dialog" aria-modal="true" className="dialog">
-            {view !== "won" && (
+            {view !== "won" && view !== "crossing" && (
               <button
                 className="close"
                 disabled={busy}
@@ -287,181 +307,114 @@ function App() {
                 ×
               </button>
             )}
+            {view === "crossing" && <h2>{next}…</h2>}
             {view === "book" && (
               <>
-                <small>PROGRESSION WP0 · {p.solved.length}/24</small>
-                <h2>Carnet de bord</h2>
-                {digits}
+                <small>
+                  SALLE {room + 1}/4 · {count}/6
+                </small>
+                <h2>{names[room]}</h2>
+                <p>{status}</p>
                 <div className="list">
                   {stations.map((s, i) => (
                     <button key={i} onClick={() => visit(i)}>
                       0{i + 1} · {s.title}
-                      <strong>
-                        {
-                          s.questions.filter((_, k) =>
-                            p.solved.includes(i * 4 + k + 1),
-                          ).length
-                        }
-                        /4 ↗
-                      </strong>
+                      <strong>{checks[i] ? "✓" : "→"}</strong>
                     </button>
                   ))}
                 </div>
                 <Sheet />
-                {unlock}
+                <details>
+                  <summary>
+                    Revenir à une salle ou se replacer à l’entrée
+                  </summary>
+                  {menu}
+                </details>
               </>
             )}
             {view === "quiz" && (
               <>
-                <small>POSTE 0{station + 1} / 06</small>
+                <small>
+                  {names[room]} · Poste {station + 1}/6 ·{" "}
+                  {item.options
+                    ? "QCM · un choix"
+                    : item.unit
+                      ? "Calcul avec unité"
+                      : "Réponse courte"}
+                </small>
                 <h2>{stations[station].title}</h2>
-                <p>{stations[station].goal}</p>
-                <nav>
-                  {stations[station].questions.map((_, k) => {
-                    const n = 4 * station + k + 1;
-                    return (
-                      <button
-                        key={n}
-                        aria-pressed={q === n}
-                        disabled={busy}
-                        onClick={() => ask(n)}
-                      >
-                        {p.solved.includes(n) ? "✓ " : ""}Q
-                        {String(n).padStart(2, "0")}
-                      </button>
-                    );
-                  })}
-                </nav>
-                <div key={q}>
-                  <small>
-                    {item.options
-                      ? "QCM · UNE RÉPONSE"
-                      : item.unit
-                        ? "CALCUL · RÉSULTAT ET UNITÉ"
-                        : "RÉPONSE COURTE · JUSTIFIEZ SI DEMANDÉ"}
-                  </small>
-                  <h3>{item.text}</h3>
-                  {item.rule && <p>{item.rule}</p>}
-                  {done ? (
-                    <div className="success" role="status">
-                      {p.digits[station] ? (
-                        <>
-                          <h2>Poste validé · chiffre {p.digits[station]}</h2>
-                          {digits}
-                          <button
-                            className="primary"
-                            onClick={() => setView("book")}
-                          >
-                            Voir le carnet
-                          </button>
-                        </>
-                      ) : (
-                        <>
-                          ✓ Réponse enregistrée sur WP0.
-                          <p>
+                <h3>{item.text}</h3>
+                {done ? (
+                  <div className="success" role="status">
+                    ✓ Réponse enregistrée · {count}/6<p>{status}</p>
+                    <button className="primary" onClick={() => setView("game")}>
+                      Retour dans la salle
+                    </button>
+                  </div>
+                ) : (
+                  <form onSubmit={send}>
+                    {item.options ? (
+                      <div className="options">
+                        {item.options.map((o, i) => {
+                          const letter = "ABCD"[i];
+                          return (
                             <button
-                              className="primary"
-                              onClick={() => visit(station)}
+                              type="button"
+                              disabled={busy}
+                              aria-pressed={value === letter}
+                              key={i}
+                              onClick={() => {
+                                setValue(letter);
+                                say("");
+                              }}
                             >
-                              Question suivante →
+                              <b>{letter}</b>
+                              {o}
                             </button>
-                          </p>
-                        </>
-                      )}
-                    </div>
-                  ) : (
-                    <form onSubmit={send}>
-                      {item.options ? (
-                        <div className="options">
-                          {item.options.map((o, i) => {
-                            const letter = "ABCD"[i];
-                            return (
-                              <button
-                                type="button"
-                                disabled={busy}
-                                aria-pressed={value === letter}
-                                key={i}
-                                onClick={() => {
-                                  setValue(letter);
-                                  say("");
-                                }}
-                              >
-                                <b>{letter}</b>
-                                {o}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      ) : (
-                        <input
-                          autoFocus
-                          required
-                          aria-label="Votre réponse"
-                          autoComplete="off"
-                          maxLength={350}
-                          value={value}
-                          onChange={(e) => setValue(e.target.value)}
-                          placeholder={
-                            item.unit
-                              ? "Résultat en " + item.unit
-                              : "Votre réponse en quelques mots…"
-                          }
-                        />
-                      )}
-                      <p role="status">{feedback}</p>
-                      <button
-                        className="primary"
-                        disabled={busy || !value.trim()}
-                      >
-                        {busy ? "Vérification…" : "Valider la réponse →"}
-                      </button>
-                      <details>
-                        <summary>Demander un indice</summary>
-                        <p>{item.hint}</p>
-                      </details>
-                      <Sheet />
-                    </form>
-                  )}
-                </div>
-              </>
-            )}
-            {code && (
-              <>
-                <small>SORTIE DU LABORATOIRE</small>
-                <h2>Code de déverrouillage</h2>
-                <p>Recopiez les chiffres du poste 1 au poste 6.</p>
-                {digits}
-                <form onSubmit={send}>
-                  <input
-                    aria-label="Code à six chiffres"
-                    autoFocus
-                    required
-                    inputMode="numeric"
-                    pattern="[0-9]{6}"
-                    maxLength={6}
-                    value={value}
-                    onChange={(e) =>
-                      setValue(e.target.value.replace(/[^0-9]/g, ""))
-                    }
-                  />
-                  <p role="status">{feedback}</p>
-                  <button
-                    className="primary"
-                    disabled={busy || value.length !== 6}
-                  >
-                    Ouvrir la sortie
-                  </button>
-                </form>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <input
+                        autoFocus
+                        required
+                        aria-label="Votre réponse"
+                        autoComplete="off"
+                        maxLength={350}
+                        value={value}
+                        onChange={(e) => setValue(e.target.value)}
+                        placeholder={
+                          item.unit
+                            ? "Résultat en " + item.unit
+                            : "Votre réponse en quelques mots…"
+                        }
+                      />
+                    )}
+                    <p role="status">{feedback}</p>
+                    <button
+                      className="primary"
+                      disabled={busy || !value.trim()}
+                    >
+                      {busy ? "Vérification…" : "Valider la réponse →"}
+                    </button>
+                    <details>
+                      <summary>Demander un indice</summary>
+                      <p>{item.hint}</p>
+                    </details>
+                    <Sheet />
+                  </form>
+                )}
               </>
             )}
             {view === "won" && (
               <>
-                <small>MISSION ACCOMPLIE · 24 / 24</small>
-                <h2>Le laboratoire est de nouveau alimenté !</h2>
+                <small>MISSION ACCOMPLIE · {p.solved.length}/24</small>
+                <h2>Les quatre salles sont alimentées !</h2>
                 <p>
-                  Les six postes ont été réactivés. Votre réussite est
-                  enregistrée sur WP0.
+                  Votre réussite est enregistrée. Vous pouvez revenir compléter
+                  les questions facultatives.
                 </p>
+                {menu}
                 <a href="./">Bilan de la mission</a>
               </>
             )}

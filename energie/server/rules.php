@@ -1,7 +1,14 @@
 <?php
 declare(strict_types=1);
 namespace MissionEnergie;
-const DIGITS = '164356';
+// Une colonne par poste. Les numéros restent ceux de la première version WP0.
+const ROOMS = [
+    [1,6,11,16,19,21],
+    [2,7,12,13,20,22],
+    [3,8,9,14,17,23],
+    [4,5,10,15,18,24],
+];
+const REQUIRED = 4;
 const CHOICES = [1=>'B',2=>'D',5=>'C',6=>'A',9=>'D',10=>'B',13=>'A',14=>'C',17=>'B',18=>'D',21=>'C',22=>'A'];
 const NUMBERS = [4=>[1,'kWh'],8=>[600,'Wh'],12=>[384,'V'],16=>[300,'km'],20=>[50000,'J'],24=>[160,'kJ']];
 function calculation(int $q,string $answer): string {
@@ -55,8 +62,13 @@ function validate(int $q,string $answer): string {
     }
     return 'Question inconnue.';
 }
-function state(array $solved,bool $open):array {
-    $digits=[];
-    for($i=0;$i<6;$i++)$digits[]=array_diff(range(4*$i+1,4*$i+4),$solved)?null:DIGITS[$i];
-    return compact('solved','digits','open');
+function state(array $solved, array $passes):array {
+    $counts = array_map(static fn($row) => count(array_intersect($row,$solved)), ROOMS);
+    $level = 0;
+    while ($level < count(ROOMS) && $counts[$level] >= REQUIRED && in_array($level,$passes,true)) ++$level;
+    return ['solved'=>$solved,'rooms'=>ROOMS,'required'=>REQUIRED,'counts'=>$counts,'level'=>$level];
+}
+function allowed(array $state,int $room,int $q):bool {
+    if (!isset(ROOMS[$room]) || $room > $state['level']) return false;
+    return $q===0 ? $state['counts'][$room]>=REQUIRED : in_array($q,ROOMS[$room],true);
 }
